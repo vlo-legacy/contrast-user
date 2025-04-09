@@ -10,9 +10,9 @@ spring:
       batch-size: 16384
       buffer-memory: 33554432
   datasource:
-    url: jdbc:postgresql://192.168.24.101:5432/keycloak
+    url: jdbc:postgresql://localhost:5432/keycloak
     username: postgres
-    password: Haha123
+    password: 12345678
   security:
     oauth2:
       resourceserver:
