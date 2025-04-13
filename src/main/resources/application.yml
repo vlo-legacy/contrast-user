@@ -2,7 +2,7 @@ server:
   port: 8080
 spring:
   kafka:
-    bootstrap-servers: 103.17.140.141:9092
+    bootstrap-servers: localhost:9092
     topic-log: log
     topic-mail: mail
     producer:
@@ -10,14 +10,14 @@ spring:
       batch-size: 16384
       buffer-memory: 33554432
   datasource:
-    url: jdbc:postgresql://localhost:5432/keycloak
+    url: jdbc:postgresql://localhost:5432/longavtl
     username: postgres
     password: 12345678
   security:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: http://192.168.24.101:8081/realms/contrast
+          issuer-uri: http://localhost:8081/realms/contrast
   jpa:
     hibernate:
       ddl-auto: update
@@ -35,12 +35,12 @@ security:
     unsecure:
       paths: /api/**, /swagger-ui/**
   authorization:
-    url: http://192.168.24.101:8081/realms/contrast/protocol/openid-connect/auth
+    url: http://localhost:8081/realms/contrast/protocol/openid-connect/auth
 springdoc:
   api-docs:
     path: /swagger-ui/api-docs
 keycloak:
-  auth-server-url: http://192.168.24.101:8081
+  auth-server-url: http://localhost:8081
   token-path: /realms/${keycloak.realm}/protocol/openid-connect/token
   realm: contrast
   clientId: contrast
