@@ -27,7 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 import vn.f19.contrast.dto.ChangePasswordRequest;
 import vn.f19.contrast.dto.LoginRequest;
 import vn.f19.contrast.dto.LoginResponse;
-import vn.f19.contrast.dto.ResponseDTO;
+import vn.f19.contrast.dto.ResponseDto;
 import vn.f19.contrast.service.AuthService;
 import vn.f19.contrast.util.JwtUtil;
 import vn.f19.contrast.dto.ForgotPasswordRequest;
@@ -40,6 +40,8 @@ import vn.f19.contrast.entity.OtpEntity;
 import vn.f19.contrast.repository.OtpRepository;
 import vn.f19.contrast.dto.VerifyOtpRequest;
 import vn.f19.contrast.dto.VerifyOtpResponse;
+import vn.f19.contrast.entity.UserDevice;
+import vn.f19.contrast.repository.UserDeviceRepository;
 
 @Service
 public class AuthServiceImpl implements AuthService {
@@ -73,12 +75,13 @@ public class AuthServiceImpl implements AuthService {
 	@Autowired
 	private OtpRepository otpRepository;
 
+	@Autowired
+	private UserDeviceRepository userDeviceRepository;
+
 	@Override
-	public ResponseEntity<ResponseDTO<LoginResponse>> login(LoginRequest request) {
+	public ResponseDto login(LoginRequest request) {
 		if (getActiveSessionsCount(request.getUsername()) >= maxConcurentSessions) {
-			// return
-			// ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ResponseDTO.error("Maximum
-			// concurrent sessions reached"));
+			// return ResponseDto.error("Maximum concurrent sessions reached");
 		}
 
 		String tokenUrl = BASE_URL.concat(TOKEN_PATH);
@@ -88,10 +91,48 @@ public class AuthServiceImpl implements AuthService {
 
 			ResponseEntity<LoginResponse> loginResponse = restTemplate.postForEntity(tokenUrl, httpEntity,
 					LoginResponse.class);
-
-			return ResponseEntity.ok(ResponseDTO.success(loginResponse.getBody()));
+			
+			LoginResponse response = loginResponse.getBody();
+			
+			// Handle mobile device registration if deviceId is provided
+			if (request.getDeviceId() != null && !request.getDeviceId().trim().isEmpty()) {
+				// Get user ID from Keycloak
+				List<UserRepresentation> users = keycloak.realm(keycloakRealm).users().search(request.getUsername());
+				if (!users.isEmpty()) {
+					String userId = users.get(0).getId();
+					
+					// Check if device is already registered for this user
+					Optional<UserDevice> existingDevice = userDeviceRepository.findByUserIdAndDeviceId(userId, request.getDeviceId());
+					
+					if (existingDevice.isPresent()) {
+						// Update existing device
+						UserDevice device = existingDevice.get();
+						device.setFcmToken(request.getFcmToken());
+						device.setPlatform(request.getPlatform());
+						device.setActive(true);
+						device.setLastLoginDate(LocalDateTime.now());
+						device.setUpdatedAt(LocalDateTime.now());
+						userDeviceRepository.save(device);
+						response.setDeviceRegistered(true);
+					} else {
+						// Register new device
+						UserDevice newDevice = new UserDevice();
+						newDevice.setUserId(userId);
+						newDevice.setDeviceId(request.getDeviceId());
+						newDevice.setFcmToken(request.getFcmToken());
+						newDevice.setPlatform(request.getPlatform());
+						newDevice.setActive(true);
+						newDevice.setLastLoginDate(LocalDateTime.now());
+						newDevice.setCreatedAt(LocalDateTime.now());
+						userDeviceRepository.save(newDevice);
+						response.setDeviceRegistered(true);
+					}
+				}
+			}
+			
+			return ResponseDto.success(response);
 		} catch (Exception e) {
-			return ResponseEntity.status(HttpStatus.OK).body(ResponseDTO.error("Sai tài khoản hoặc mật khẩu !"));
+			return ResponseDto.error("Sai tài khoản hoặc mật khẩu !");
 		}
 	}
 
@@ -134,7 +175,7 @@ public class AuthServiceImpl implements AuthService {
 	}
 
 	@Override
-	public ResponseEntity<ResponseDTO<String>> logout(String refreshToken, String authHeader) {
+	public ResponseDto logout(String refreshToken, String authHeader, String deviceId) {
 		String logoutUrl = BASE_URL + "/realms/" + keycloakRealm + "/protocol/openid-connect/logout";
 
 		try {
@@ -168,12 +209,31 @@ public class AuthServiceImpl implements AuthService {
 
 			// Optionally, you can also call the token revocation endpoint
 			revokeToken(accessToken, refreshToken);
+			
+			// If deviceId is provided, mark it as inactive
+			if (deviceId != null && !deviceId.trim().isEmpty() && accessToken != null) {
+				try {
+					// Extract user info from the access token
+					String userId = JwtUtil.extractUserId(accessToken, keycloakRealm);
+					if (userId != null) {
+						Optional<UserDevice> device = userDeviceRepository.findByUserIdAndDeviceId(userId, deviceId);
+						if (device.isPresent()) {
+							UserDevice userDevice = device.get();
+							userDevice.setActive(false);
+							userDevice.setUpdatedAt(LocalDateTime.now());
+							userDeviceRepository.save(userDevice);
+						}
+					}
+				} catch (Exception e) {
+					// Log the error but don't fail the entire logout process
+					System.err.println("Error updating device status: " + e.getMessage());
+				}
+			}
 
-			return ResponseEntity.ok(ResponseDTO.success("Đăng xuất thành công !"));
+			return ResponseDto.success("Đăng xuất thành công !");
 		} catch (Exception e) {
 			e.printStackTrace();
-			return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-					.body(ResponseDTO.error("Lỗi: " + e.getMessage()));
+			return ResponseDto.error("Lỗi: " + e.getMessage());
 		}
 	}
 
@@ -215,7 +275,7 @@ public class AuthServiceImpl implements AuthService {
 	}
 
 	@Override
-	public ResponseEntity<ResponseDTO<LoginResponse>> refreshToken(String refreshToken) {
+	public ResponseDto refreshToken(String refreshToken, String deviceId) {
 		String tokenUrl = BASE_URL.concat(TOKEN_PATH);
 		try {
 			HttpHeaders headers = new HttpHeaders();
@@ -230,20 +290,47 @@ public class AuthServiceImpl implements AuthService {
 			HttpEntity<MultiValueMap<String, String>> httpEntity = new HttpEntity<>(map, headers);
 			ResponseEntity<LoginResponse> loginResponse = restTemplate.postForEntity(tokenUrl, httpEntity,
 					LoginResponse.class);
+			
+			LoginResponse response = loginResponse.getBody();
+			
+			// Handle device registration status if deviceId is provided
+			if (deviceId != null && !deviceId.trim().isEmpty()) {
+				try {
+					// Extract user info from the access token
+					String accessToken = response.getAccess_token();
+					String userId = JwtUtil.extractUserId(accessToken, keycloakRealm);
+					
+					if (userId != null) {
+						// Check if device is already registered for this user
+						Optional<UserDevice> existingDevice = userDeviceRepository.findByUserIdAndDeviceId(userId, deviceId);
+						
+						if (existingDevice.isPresent()) {
+							// Update existing device's last login date
+							UserDevice device = existingDevice.get();
+							device.setActive(true);
+							device.setLastLoginDate(LocalDateTime.now());
+							device.setUpdatedAt(LocalDateTime.now());
+							userDeviceRepository.save(device);
+							response.setDeviceRegistered(true);
+						} else {
+							// Device not found - this shouldn't typically happen during refresh
+							// but we'll handle it by setting deviceRegistered to false
+							response.setDeviceRegistered(false);
+						}
+					}
+				} catch (Exception e) {
+					// Log the error but don't fail the token refresh process
+					System.err.println("Error updating device status during token refresh: " + e.getMessage());
+				}
+			}
 
-			return ResponseEntity.ok(ResponseDTO.success(loginResponse.getBody()));
+			return ResponseDto.success(response);
 		} catch (Exception e) {
-			return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ResponseDTO.error("Lỗi: " + e.getMessage()));
+			return ResponseDto.error("Lỗi: " + e.getMessage());
 		}
 	}
 
-	/**
-	 * Validates the current password for a user directly with Keycloak
-	 * 
-	 * @param username The username
-	 * @param password The password to validate
-	 * @return true if the password is valid, false otherwise
-	 */
+
 	private boolean validatePassword(String username, String password) {
 		try {
 			String tokenUrl = BASE_URL.concat(TOKEN_PATH);
@@ -268,37 +355,35 @@ public class AuthServiceImpl implements AuthService {
 	}
 
 	@Override
-	public ResponseEntity<ResponseDTO<String>> changePassword(ChangePasswordRequest request, String authHeader) {
+	public ResponseDto changePassword(ChangePasswordRequest request, String authHeader) {
 		try {
 			// Validate request
 			if (request.getNewPassword() == null || request.getNewPassword().isEmpty()) {
-				return ResponseEntity.badRequest().body(ResponseDTO.error("Mật khẩu mới không được để trống !"));
+				return ResponseDto.error("Mật khẩu mới không được để trống !");
 			}
 
 			if (!request.getNewPassword().equals(request.getConfirmPassword())) {
-				return ResponseEntity.badRequest()
-						.body(ResponseDTO.error("Mật khẩu mới và xác nhận mật khẩu không trùng khớp !"));
+				return ResponseDto.error("Mật khẩu mới và xác nhận mật khẩu không trùng khớp !");
 			}
 
 			if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-				return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ResponseDTO.error("Không có quyền !"));
+				return ResponseDto.error("Không có quyền !");
 			}
 
 			String token = authHeader.substring(7);
 
-			String userId = JwtUtil.extractUserId(token);
+			String userId = JwtUtil.extractUserId(token, keycloakRealm);
 			if (userId == null) {
-				return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ResponseDTO.error("Không có quyền !"));
+				return ResponseDto.error("Không có quyền !");
 			}
 
 			String username = JwtUtil.extractUsername(token);
 			if (username == null) {
-				return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ResponseDTO.error("Không có quyền !"));
+				return ResponseDto.error("Không có quyền !");
 			}
 
 			if (!validatePassword(username, request.getCurrentPassword())) {
-				return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-						.body(ResponseDTO.error("Mật khẩu hiện tại không chính xác !"));
+				return ResponseDto.error("Mật khẩu hiện tại không chính xác !");
 			}
 
 			CredentialRepresentation credential = new CredentialRepresentation();
@@ -317,46 +402,41 @@ public class AuthServiceImpl implements AuthService {
 			user.getAttributes().put("passwordChanged", java.util.List.of("true"));
 			keycloak.realm(keycloakRealm).users().get(userId).update(user);
 
-			return ResponseEntity.ok(ResponseDTO.success("Đổi mật khẩu thành công !"));
+			return ResponseDto.success("Đổi mật khẩu thành công !");
 		} catch (Exception e) {
-			return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-					.body(ResponseDTO.error("Lỗi : " + e.getMessage()));
+			return ResponseDto.error("Lỗi : " + e.getMessage());
 		}
 	}
 
 	@Override
 	@Transactional
-	public ResponseEntity<ResponseDTO<String>> forgotPassword(ForgotPasswordRequest request) {
+	public ResponseDto forgotPassword(ForgotPasswordRequest request) {
 		try {
 			String phoneNumber = request.getPhoneNumber();
 			
 			// Validate phone number
 			if (phoneNumber == null || phoneNumber.trim().isEmpty()) {
-				return ResponseEntity.badRequest()
-						.body(ResponseDTO.error("Số điện thoại không được để trống !"));
+				return ResponseDto.error("Số điện thoại không được để trống !");
 			}
 			
 			// Create and send OTP
 			SendOtpRequest otpRequest = new SendOtpRequest(phoneNumber);
-			ResponseEntity<ResponseDTO<SendOtpResponse>> otpResponse = sendOtp(otpRequest);
+			ResponseDto otpResponse = sendOtp(otpRequest);
 			
-			if (otpResponse.getStatusCode() == HttpStatus.OK && otpResponse.getBody() != null 
-					&& otpResponse.getBody().getStatus() == 1) {
-				return ResponseEntity.ok(ResponseDTO.success("Mã OTP đã được gửi đến số điện thoại của bạn"));
+			if (otpResponse.getCode() == 200) {
+				return ResponseDto.success("Mã OTP đã được gửi đến số điện thoại của bạn");
 			} else {
 				// If there was an error sending OTP, return the error
-				String errorMsg = otpResponse.getBody() != null ? otpResponse.getBody().getError() : "Không thể gửi OTP";
-				return ResponseEntity.status(otpResponse.getStatusCode()).body(ResponseDTO.error(errorMsg));
+				return ResponseDto.error(otpResponse.getMsg());
 			}
 		} catch (Exception e) {
-			e.printStackTrace();
-			return ResponseEntity.internalServerError().body(ResponseDTO.error("Lỗi: " + e.getMessage()));
+			return ResponseDto.error("Lỗi: " + e.getMessage());
 		}
 	}
 
 	@Override
 	@Transactional
-	public ResponseEntity<ResponseDTO<String>> resetPassword(ResetPasswordRequest request) {
+	public ResponseDto resetPassword(ResetPasswordRequest request) {
 		try {
 			String phoneNumber = request.getPhoneNumber();
 			String otpCode = request.getOtpCode();
@@ -365,82 +445,71 @@ public class AuthServiceImpl implements AuthService {
 
 			// Validate inputs
 			if (phoneNumber == null || phoneNumber.trim().isEmpty()) {
-				return ResponseEntity.badRequest().body(ResponseDTO.error("Số điện thoại không được để trống"));
+				return ResponseDto.error("Số điện thoại không được để trống");
 			}
 
 			if (otpCode == null || otpCode.trim().isEmpty()) {
-				return ResponseEntity.badRequest().body(ResponseDTO.error("Mã OTP không được để trống"));
+				return ResponseDto.error("Mã OTP không được để trống");
 			}
 
 			if (newPassword == null || newPassword.trim().isEmpty()) {
-				return ResponseEntity.badRequest().body(ResponseDTO.error("Mật khẩu mới không được để trống"));
+				return ResponseDto.error("Mật khẩu mới không được để trống");
 			}
 
 			if (!newPassword.equals(confirmPassword)) {
-				return ResponseEntity.badRequest()
-						.body(ResponseDTO.error("Mật khẩu mới và xác nhận mật khẩu không trùng khớp"));
+				return ResponseDto.error("Mật khẩu mới và xác nhận mật khẩu không trùng khớp");
 			}
 
-			// First, verify the OTP
+			// Verify OTP
 			VerifyOtpRequest verifyRequest = new VerifyOtpRequest();
 			verifyRequest.setPhoneNumber(phoneNumber);
 			verifyRequest.setOtpCode(otpCode);
 			
-			ResponseEntity<ResponseDTO<VerifyOtpResponse>> verifyResponse = verifyOtp(verifyRequest);
+			ResponseDto verifyResponse = verifyOtp(verifyRequest);
 			
-			// Check if OTP verification was successful
-			if (verifyResponse.getStatusCode() != HttpStatus.OK || 
-					verifyResponse.getBody() == null || 
-					verifyResponse.getBody().getStatus() != 1 ||
-					verifyResponse.getBody().getData() == null ||
-					!verifyResponse.getBody().getData().isVerified()) {
-				
-				String errorMsg = (verifyResponse.getBody() != null && verifyResponse.getBody().getData() != null) 
-						? verifyResponse.getBody().getData().getMessage() 
-						: "Mã OTP không hợp lệ hoặc đã hết hạn";
-				
-				return ResponseEntity.badRequest().body(ResponseDTO.error(errorMsg));
+			if (verifyResponse.getCode() != 200) {
+				// OTP verification failed
+				return ResponseDto.error(verifyResponse.getMsg());
 			}
 			
-			// Find the user by phone number
-			List<UserRepresentation> users = keycloak.realm(keycloakRealm).users().search(phoneNumber, null, null, null, 0, 1);
+			// Find user by phone number
+			List<UserRepresentation> users = keycloak.realm(keycloakRealm).users().searchByAttributes("phoneNumber:" + phoneNumber);
+			
 			if (users.isEmpty()) {
-				return ResponseEntity.badRequest().body(ResponseDTO.error("Không tìm thấy tài khoản với số điện thoại này"));
+				return ResponseDto.error("Không tìm thấy tài khoản với số điện thoại này");
 			}
 			
+			// Reset password for the user
 			UserRepresentation user = users.get(0);
 			String userId = user.getId();
 			
-			// Update the password
 			CredentialRepresentation credential = new CredentialRepresentation();
 			credential.setType(CredentialRepresentation.PASSWORD);
 			credential.setValue(newPassword);
 			credential.setTemporary(false);
-
+			
 			keycloak.realm(keycloakRealm).users().get(userId).resetPassword(credential);
-
-			// Update user attributes
+			
+			// Mark the user's password as changed
 			if (user.getAttributes() == null) {
-				user.setAttributes(new HashMap<>());
+				user.setAttributes(new java.util.HashMap<>());
 			}
 			user.getAttributes().put("passwordChanged", java.util.List.of("true"));
 			keycloak.realm(keycloakRealm).users().get(userId).update(user);
-
-			return ResponseEntity.ok(ResponseDTO.success("Đặt lại mật khẩu thành công. Vui lòng đăng nhập với mật khẩu mới."));
+			
+			return ResponseDto.success("Đặt lại mật khẩu thành công");
 		} catch (Exception e) {
-			e.printStackTrace();
-			return ResponseEntity.internalServerError().body(ResponseDTO.error("Lỗi: " + e.getMessage()));
+			return ResponseDto.error("Lỗi: " + e.getMessage());
 		}
 	}
 
 	@Override
 	@Transactional
-	public ResponseEntity<ResponseDTO<SendOtpResponse>> sendOtp(SendOtpRequest request) {
+	public ResponseDto sendOtp(SendOtpRequest request) {
 		try {
 			// Validate phone number
 			if (request.getPhoneNumber() == null || request.getPhoneNumber().trim().isEmpty()) {
-				return ResponseEntity.badRequest()
-						.body(ResponseDTO.error("Số điện thoại không được để trống !"));
+				return ResponseDto.error("Số điện thoại không được để trống !");
 			}
 			
 			// Generate 6-digit OTP
@@ -460,8 +529,7 @@ public class AuthServiceImpl implements AuthService {
 			
 			otpRepository.save(otpEntity);
 			
-			// In a real application, this is where you would call an SMS service to send the OTP
-			// For example: smsService.sendSms(request.getPhoneNumber(), "Your OTP is: " + otpCode);
+			//SMS service----------------------------------------------
 			
 			// Create response
 			SendOtpResponse response = new SendOtpResponse();
@@ -469,10 +537,9 @@ public class AuthServiceImpl implements AuthService {
 			response.setOtpId(otpEntity.getId().toString());
 			response.setExpiryTimeInMillis(expiryTime.atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli());
 			
-			return ResponseEntity.ok(ResponseDTO.success(response));
+			return ResponseDto.success(response);
 		} catch (Exception e) {
-			return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-					.body(ResponseDTO.error("Lỗi: " + e.getMessage()));
+			return ResponseDto.error("Lỗi: " + e.getMessage());
 		}
 	}
 	
@@ -485,17 +552,17 @@ public class AuthServiceImpl implements AuthService {
 
 	@Override
 	@Transactional
-	public ResponseEntity<ResponseDTO<VerifyOtpResponse>> verifyOtp(VerifyOtpRequest request) {
+	public ResponseDto verifyOtp(VerifyOtpRequest request) {
 		try {
 			// Validate phone number and OTP
 			if (request.getPhoneNumber() == null || request.getPhoneNumber().trim().isEmpty()) {
 				VerifyOtpResponse response = new VerifyOtpResponse(false, "Số điện thoại không được để trống !");
-				return ResponseEntity.badRequest().body(ResponseDTO.success(response));
+				return ResponseDto.success(response);
 			}
 			
 			if (request.getOtpCode() == null || request.getOtpCode().trim().isEmpty()) {
 				VerifyOtpResponse response = new VerifyOtpResponse(false, "Mã OTP không được để trống !");
-				return ResponseEntity.badRequest().body(ResponseDTO.success(response));
+				return ResponseDto.success(response);
 			}
 			
 			// Check if OTP is valid
@@ -507,7 +574,7 @@ public class AuthServiceImpl implements AuthService {
 			
 			if (otpOptional.isEmpty()) {
 				VerifyOtpResponse response = new VerifyOtpResponse(false, "Mã OTP không hợp lệ hoặc đã hết hạn !");
-				return ResponseEntity.ok(ResponseDTO.success(response));
+				return ResponseDto.success(response);
 			}
 			
 			// Mark OTP as used
@@ -517,10 +584,9 @@ public class AuthServiceImpl implements AuthService {
 			
 			// OTP is valid
 			VerifyOtpResponse response = new VerifyOtpResponse(true, "Xác thực OTP thành công !");
-			return ResponseEntity.ok(ResponseDTO.success(response));
+			return ResponseDto.success(response);
 		} catch (Exception e) {
-			VerifyOtpResponse response = new VerifyOtpResponse(false, "Lỗi: " + e.getMessage());
-			return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(ResponseDTO.success(response));
+			return ResponseDto.error("Lỗi: " + e.getMessage());
 		}
 	}
 }

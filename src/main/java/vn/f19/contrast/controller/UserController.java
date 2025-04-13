@@ -1,13 +1,16 @@
 package vn.f19.contrast.controller;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.Resource;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import vn.f19.contrast.dto.CreateUserRequest;
 import vn.f19.contrast.dto.PaginatedResponse;
 import vn.f19.contrast.dto.QueryUserDTO;
-import vn.f19.contrast.dto.ResponseDTO;
+import vn.f19.contrast.dto.ResponseDto;
 import vn.f19.contrast.dto.UserDTO;
 import vn.f19.contrast.service.UserService;
 
@@ -15,51 +18,86 @@ import java.util.List;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/api/user")
+@RequestMapping("/v1/user")
 public class UserController {
+
+	private static final Logger log = LoggerFactory.getLogger(UserController.class);
 
 	@Autowired
 	private UserService userService;
 
-	//@PostMapping
-	public ResponseDTO<String> createUser(@RequestBody UserDTO userDTO) {
-		return userService.createUser(userDTO);
+	@PostMapping
+	public ResponseEntity<ResponseDto> createUser(@RequestBody UserDTO request) {
+		log.info("Create user request received");
+		ResponseDto response = userService.createUser(request);
+		return response.getCode() == 200 
+			? ResponseEntity.ok(response)
+			: ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
 	}
 	
 	@PostMapping("/register")
-	public ResponseDTO<String> registerUser(@RequestBody CreateUserRequest request) {
-		return userService.registerUser(request);
+	public ResponseEntity<ResponseDto> registerUser(@RequestBody CreateUserRequest request) {
+		log.info("Register user request received for phone number: {}", request.getPhoneNumber());
+		ResponseDto response = userService.registerUser(request);
+		return response.getCode() == 200 
+			? ResponseEntity.ok(response)
+			: ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
 	}
 
 	//@GetMapping("/{userId}")
-	public ResponseDTO<UserDTO> getUser(@PathVariable String userId) {
-		return userService.getUser(userId);
+	public ResponseEntity<ResponseDto> getUser(@PathVariable String userId) {
+		log.info("Get user request received for userId: {}", userId);
+		ResponseDto response = userService.getUser(userId);
+		return response.getCode() == 200 
+			? ResponseEntity.ok(response)
+			: ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
 	}
 
 	//@GetMapping("/getAll")
-	public ResponseDTO<List<UserDTO>> getAllUsers() {
-		return userService.getAllUsers();
+	public ResponseEntity<ResponseDto> getAllUsers() {
+		log.info("Get all users request received");
+		ResponseDto response = userService.getAllUsers();
+		return response.getCode() == 200 
+			? ResponseEntity.ok(response)
+			: ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
 	}
 
 	//@PostMapping("/search")
-	public PaginatedResponse<UserDTO> searchUsers(@RequestBody QueryUserDTO queryUserDTO) {
-		return userService.searchUsersFromDatabase(queryUserDTO);
+	public ResponseEntity<ResponseDto> searchUsers(@RequestBody QueryUserDTO request) {
+		log.info("Search users request received");
+		ResponseDto response = userService.searchUsersFromDatabase(request);
+		return response.getCode() == 200 
+			? ResponseEntity.ok(response)
+			: ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
 	}
 
 	//@PutMapping("/{userId}")
-	public ResponseDTO<String> updateUser(@PathVariable String userId, @RequestBody UserDTO userDTO) {
-		return userService.updateUser(userId, userDTO);
+	public ResponseEntity<ResponseDto> updateUser(
+			@PathVariable String userId, 
+			@RequestBody UserDTO request) {
+		log.info("Update user request received for userId: {}", userId);
+		ResponseDto response = userService.updateUser(userId, request);
+		return response.getCode() == 200 
+			? ResponseEntity.ok(response)
+			: ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
 	}
 
 	//@DeleteMapping("/{userId}")
-	public ResponseDTO<String> deleteUser(@PathVariable String userId) {
-		return userService.deleteUser(userId);
+	public ResponseEntity<ResponseDto> deleteUser(@PathVariable String userId) {
+		log.info("Delete user request received for userId: {}", userId);
+		ResponseDto response = userService.deleteUser(userId);
+		return response.getCode() == 200 
+			? ResponseEntity.ok(response)
+			: ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
 	}
 
 	@GetMapping("/currentUser")
-	public ResponseDTO<Map<String, Object>> getCurrentUserInfo(@RequestHeader("Authorization") String authHeader) {
-		return userService.getCurrentUserInfoFromDatabase(authHeader);
+	public ResponseEntity<ResponseDto> getCurrentUserInfo(
+			@RequestHeader("Authorization") String authHeader) {
+		log.info("Get current user info request received");
+		ResponseDto response = userService.getCurrentUserInfoFromDatabase(authHeader);
+		return response.getCode() == 200 
+			? ResponseEntity.ok(response)
+			: ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
 	}
-
-
 }

@@ -33,7 +33,7 @@ spring:
 security:
   authentication:
     unsecure:
-      paths: /api/**, /swagger-ui/**
+      paths: /v1/**, /swagger-ui/**
   authorization:
     url: http://localhost:8081/realms/contrast/protocol/openid-connect/auth
 springdoc:

@@ -3,6 +3,7 @@ package vn.f19.contrast.controller;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -15,7 +16,7 @@ import vn.f19.contrast.dto.ForgotPasswordRequest;
 import vn.f19.contrast.dto.LoginRequest;
 import vn.f19.contrast.dto.LoginResponse;
 import vn.f19.contrast.dto.ResetPasswordRequest;
-import vn.f19.contrast.dto.ResponseDTO;
+import vn.f19.contrast.dto.ResponseDto;
 import vn.f19.contrast.dto.SendOtpRequest;
 import vn.f19.contrast.dto.SendOtpResponse;
 import vn.f19.contrast.dto.TokenRequest;
@@ -24,57 +25,87 @@ import vn.f19.contrast.dto.VerifyOtpResponse;
 import vn.f19.contrast.service.AuthService;
 
 @RestController
-@RequestMapping("/api/auth")
+@RequestMapping("/v1/auth")
 public class AuthController {
 
-	Logger log = LoggerFactory.getLogger(AuthController.class);
+	private static final Logger log = LoggerFactory.getLogger(AuthController.class);
 
 	@Autowired
-	private AuthService loginService;
+	private AuthService authService;
 
 	@PostMapping("/login")
-	public ResponseEntity<ResponseDTO<LoginResponse>> login(@RequestBody LoginRequest loginRequest) {
-		return loginService.login(loginRequest);
+	public ResponseEntity<ResponseDto> login(@RequestBody LoginRequest request) {
+		log.info("Login request received for username: {}", request.getUsername());
+		ResponseDto response = authService.login(request);
+		return response.getCode() == 200 
+			? ResponseEntity.ok(response)
+			: ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
 	}
 
 	@PostMapping("/refresh")
-	public ResponseEntity<ResponseDTO<LoginResponse>> refreshToken(@RequestBody TokenRequest tokenRequest) {
-		return loginService.refreshToken(tokenRequest.getRefreshToken());
+	public ResponseEntity<ResponseDto> refreshToken(@RequestBody TokenRequest request) {
+		log.info("Token refresh request received");
+		ResponseDto response = authService.refreshToken(request.getRefreshToken(), request.getDeviceId());
+		return response.getCode() == 200 
+			? ResponseEntity.ok(response)
+			: ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
 	}
 
 	@PostMapping("/logout")
-	public ResponseEntity<ResponseDTO<String>> logout(@RequestBody TokenRequest tokenRequest,
+	public ResponseEntity<ResponseDto> logout(
+			@RequestBody TokenRequest request,
 			@RequestHeader(value = "Authorization", required = false) String authHeader) {
-		return loginService.logout(tokenRequest.getRefreshToken(), authHeader);
+		log.info("Logout request received");
+		ResponseDto response = authService.logout(request.getRefreshToken(), authHeader, request.getDeviceId());
+		return response.getCode() == 200 
+			? ResponseEntity.ok(response)
+			: ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
 	}
 
 	@PostMapping("/change-password")
-	public ResponseEntity<ResponseDTO<String>> changePassword(@RequestBody ChangePasswordRequest changePasswordRequest,
+	public ResponseEntity<ResponseDto> changePassword(
+			@RequestBody ChangePasswordRequest request,
 			@RequestHeader(value = "Authorization", required = true) String authHeader) {
 		log.info("Change password request received");
-		return loginService.changePassword(changePasswordRequest, authHeader);
+		ResponseDto response = authService.changePassword(request, authHeader);
+		return response.getCode() == 200 
+			? ResponseEntity.ok(response)
+			: ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
 	}
 	
 	@PostMapping("/forgot-password")
-	public ResponseEntity<ResponseDTO<String>> forgotPassword(@RequestBody ForgotPasswordRequest request) {
-		return loginService.forgotPassword(request);
+	public ResponseEntity<ResponseDto> forgotPassword(@RequestBody ForgotPasswordRequest request) {
+		log.info("Forgot password request received for phone number: {}", request.getPhoneNumber());
+		ResponseDto response = authService.forgotPassword(request);
+		return response.getCode() == 200 
+			? ResponseEntity.ok(response)
+			: ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
 	}
 	
 	@PostMapping("/reset-password")
-	public ResponseEntity<ResponseDTO<String>> resetPassword(@RequestBody ResetPasswordRequest request) {
-		log.info("Reset password request received with token");
-		return loginService.resetPassword(request);
+	public ResponseEntity<ResponseDto> resetPassword(@RequestBody ResetPasswordRequest request) {
+		log.info("Reset password request received for phone number: {}", request.getPhoneNumber());
+		ResponseDto response = authService.resetPassword(request);
+		return response.getCode() == 200 
+			? ResponseEntity.ok(response)
+			: ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
 	}
 	
 	@PostMapping("/send-otp")
-	public ResponseEntity<ResponseDTO<SendOtpResponse>> sendOtp(@RequestBody SendOtpRequest request) {
+	public ResponseEntity<ResponseDto> sendOtp(@RequestBody SendOtpRequest request) {
 		log.info("Send OTP request received for phone number: {}", request.getPhoneNumber());
-		return loginService.sendOtp(request);
+		ResponseDto response = authService.sendOtp(request);
+		return response.getCode() == 200 
+			? ResponseEntity.ok(response)
+			: ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
 	}
 
 	@PostMapping("/verify-otp")
-	public ResponseEntity<ResponseDTO<VerifyOtpResponse>> verifyOtp(@RequestBody VerifyOtpRequest request) {
+	public ResponseEntity<ResponseDto> verifyOtp(@RequestBody VerifyOtpRequest request) {
 		log.info("Verify OTP request received for phone number: {}", request.getPhoneNumber());
-		return loginService.verifyOtp(request);
+		ResponseDto response = authService.verifyOtp(request);
+		return response.getCode() == 200 
+			? ResponseEntity.ok(response)
+			: ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
 	}
 }

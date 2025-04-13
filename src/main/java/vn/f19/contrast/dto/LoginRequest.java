@@ -5,6 +5,9 @@ public class LoginRequest {
 	private String username;
 	private String password;
 	private boolean rememberMe;
+	private String fcmToken;
+	private String deviceId;
+	private String platform;
 
 	public String getUsername() {
 		return username;
@@ -28,6 +31,30 @@ public class LoginRequest {
 
 	public void setRememberMe(boolean rememberMe) {
 		this.rememberMe = rememberMe;
+	}
+
+	public String getFcmToken() {
+		return fcmToken;
+	}
+
+	public void setFcmToken(String fcmToken) {
+		this.fcmToken = fcmToken;
+	}
+
+	public String getDeviceId() {
+		return deviceId;
+	}
+
+	public void setDeviceId(String deviceId) {
+		this.deviceId = deviceId;
+	}
+
+	public String getPlatform() {
+		return platform;
+	}
+
+	public void setPlatform(String platform) {
+		this.platform = platform;
 	}
 
 	public LoginRequest() {

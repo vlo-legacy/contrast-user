@@ -3,6 +3,7 @@ package vn.f19.contrast.util;
 import java.util.Base64;
 import java.util.Map;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 public class JwtUtil {
@@ -13,12 +14,29 @@ public class JwtUtil {
      * Extract the user ID from a JWT token
      * 
      * @param token The JWT token
+     * @param realm The Keycloak realm
      * @return The user ID or null if not found
      */
-    public static String extractUserId(String token) {
+    public static String extractUserId(String token, String realm) {
         try {
-            Map<String, Object> claims = extractClaims(token);
-            return (String) claims.get("sub");
+            // Split the token
+            String[] parts = token.split("\\.");
+            if (parts.length != 3) {
+                return null;
+            }
+            
+            // Decode the payload
+            String payload = new String(Base64.getUrlDecoder().decode(parts[1]));
+            
+            // Parse JSON
+            JsonNode payloadJson = objectMapper.readTree(payload);
+            
+            // Extract sub claim which contains the user ID
+            if (payloadJson.has("sub")) {
+                return payloadJson.get("sub").asText();
+            }
+            
+            return null;
         } catch (Exception e) {
             return null;
         }

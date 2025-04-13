@@ -7,7 +7,7 @@ import vn.f19.contrast.dto.ForgotPasswordRequest;
 import vn.f19.contrast.dto.LoginRequest;
 import vn.f19.contrast.dto.LoginResponse;
 import vn.f19.contrast.dto.ResetPasswordRequest;
-import vn.f19.contrast.dto.ResponseDTO;
+import vn.f19.contrast.dto.ResponseDto;
 import vn.f19.contrast.dto.SendOtpRequest;
 import vn.f19.contrast.dto.SendOtpResponse;
 import vn.f19.contrast.dto.VerifyOtpRequest;
@@ -16,20 +16,20 @@ import vn.f19.contrast.dto.VerifyOtpResponse;
 
 public interface AuthService {
 
-	ResponseEntity<ResponseDTO<LoginResponse>> login(LoginRequest request);
+	ResponseDto login(LoginRequest request);
 
-	ResponseEntity<ResponseDTO<String>> logout(String refreshToken, String authHeader);
+	ResponseDto logout(String refreshToken, String authHeader, String deviceId);
 
-	ResponseEntity<ResponseDTO<LoginResponse>> refreshToken(String refreshToken);
+	ResponseDto refreshToken(String refreshToken, String deviceId);
 	
-	ResponseEntity<ResponseDTO<String>> changePassword(ChangePasswordRequest request, String authHeader);
+	ResponseDto changePassword(ChangePasswordRequest request, String authHeader);
 	
-	ResponseEntity<ResponseDTO<String>> forgotPassword(ForgotPasswordRequest request);
+	ResponseDto forgotPassword(ForgotPasswordRequest request);
 	
-	ResponseEntity<ResponseDTO<String>> resetPassword(ResetPasswordRequest request);
+	ResponseDto resetPassword(ResetPasswordRequest request);
 	
-	ResponseEntity<ResponseDTO<SendOtpResponse>> sendOtp(SendOtpRequest request);
+	ResponseDto sendOtp(SendOtpRequest request);
 	
-	ResponseEntity<ResponseDTO<VerifyOtpResponse>> verifyOtp(VerifyOtpRequest request);
+	ResponseDto verifyOtp(VerifyOtpRequest request);
 
 }

@@ -8,6 +8,7 @@ public class LoginResponse {
 	private String token_type;
 	private String session_state;
 	private String scope;
+	private boolean deviceRegistered;
 
 	public String getSession_state() {
 		return session_state;
@@ -63,6 +64,14 @@ public class LoginResponse {
 
 	public void setToken_type(String token_type) {
 		this.token_type = token_type;
+	}
+
+	public boolean isDeviceRegistered() {
+		return deviceRegistered;
+	}
+
+	public void setDeviceRegistered(boolean deviceRegistered) {
+		this.deviceRegistered = deviceRegistered;
 	}
 
 	public LoginResponse() {
