@@ -1,7 +1,6 @@
 stages:
   - build
   - deploy
-  - deploy-staging
 
 variables:
   GIT_DEPTH: 0
@@ -13,5 +12,3 @@ include:
     file: docker-build.yaml
   - project: 'f19/contrast/cicd'
     file: deploy.yaml
-  - project: 'f19/contrast/cicd'
-    file: deploy-staging.yaml
