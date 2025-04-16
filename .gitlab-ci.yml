@@ -9,9 +9,9 @@ variables:
   GIT_SSL_NO_VERIFY: 'true'
 
 include:
-  - project: 'gtcc/cicd'
+  - project: 'f19/contrast/cicd'
     file: docker-build.yaml
-  - project: 'gtcc/cicd'
+  - project: 'f19/contrast/cicd'
     file: deploy.yaml
-  - project: 'gtcc/cicd'
+  - project: 'f19/contrast/cicd'
     file: deploy-staging.yaml
