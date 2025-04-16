@@ -973,10 +973,9 @@ public class UserService {
 			
 			// Verify OTP if provided
 			if (request.getOtpCode() != null && !request.getOtpCode().isEmpty()) {
-				Optional<OtpEntity> otpOptional = otpRepository.findByPhoneNumberAndOtpCodeAndUsedFalseAndExpiryDateAfter(
+				Optional<OtpEntity> otpOptional = otpRepository.findByPhoneNumberAndOtpCodeAndUsedTrue(
 						request.getPhoneNumber(), 
-						request.getOtpCode(), 
-						LocalDateTime.now()
+						request.getOtpCode()
 				);
 				
 				if (otpOptional.isEmpty()) {
