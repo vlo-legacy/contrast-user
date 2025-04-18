@@ -44,9 +44,9 @@ keycloak:
   token-path: /realms/${keycloak.realm}/protocol/openid-connect/token
   realm: contrast
   clientId: contrast
-  clientSecret: uLW1MBZ8qpFLImWnezc2Y99cwuvslGDE
+  clientSecret: dWHAi4m6N0o1CYUFY7lcMX1TfCF9S4j7
   userName: admin
-  password: admin
+  password: 123
   grant-type: password
   max-concurent-sessions: 5
 
