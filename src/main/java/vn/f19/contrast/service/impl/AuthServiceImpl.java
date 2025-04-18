@@ -1,10 +1,9 @@
 package vn.f19.contrast.service.impl;
 
+import java.time.ZoneId;
 import java.util.List;
-import java.util.HashMap;
 import java.util.Optional;
 import java.time.LocalDateTime;
-import java.util.UUID;
 import java.util.Random;
 
 import org.keycloak.admin.client.Keycloak;
@@ -15,7 +14,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -24,22 +22,13 @@ import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.transaction.annotation.Transactional;
 
-import vn.f19.contrast.dto.ChangePasswordRequest;
-import vn.f19.contrast.dto.LoginRequest;
-import vn.f19.contrast.dto.LoginResponse;
-import vn.f19.contrast.dto.ResponseDto;
+import vn.f19.contrast.dto.*;
 import vn.f19.contrast.service.AuthService;
+import vn.f19.contrast.service.EmailService;
 import vn.f19.contrast.util.JwtUtil;
-import vn.f19.contrast.dto.ForgotPasswordRequest;
-import vn.f19.contrast.dto.ResetPasswordRequest;
-import vn.f19.contrast.entity.PasswordResetToken;
 import vn.f19.contrast.repository.PasswordResetTokenRepository;
-import vn.f19.contrast.dto.SendOtpRequest;
-import vn.f19.contrast.dto.SendOtpResponse;
 import vn.f19.contrast.entity.OtpEntity;
 import vn.f19.contrast.repository.OtpRepository;
-import vn.f19.contrast.dto.VerifyOtpRequest;
-import vn.f19.contrast.dto.VerifyOtpResponse;
 import vn.f19.contrast.entity.UserDevice;
 import vn.f19.contrast.repository.UserDeviceRepository;
 
@@ -77,6 +66,9 @@ public class AuthServiceImpl implements AuthService {
 
 	@Autowired
 	private UserDeviceRepository userDeviceRepository;
+
+	@Autowired
+	private EmailService emailService;
 
 	@Override
 	public ResponseDto login(LoginRequest request) {
@@ -542,7 +534,58 @@ public class AuthServiceImpl implements AuthService {
 			return ResponseDto.error("Lỗi: " + e.getMessage());
 		}
 	}
-	
+
+	@Transactional
+	@Override
+	public ResponseDto sendOtpToEmail(SendOtpEmailRequest request) {
+		try {
+			// Kiểm tra email có hợp lệ không
+			if (request.getEmail() == null || request.getEmail().trim().isEmpty()) {
+				return ResponseDto.error("Email không được để trống !");
+			}
+
+			System.out.println("Email nhận OTP: " + request.getEmail()); // In email nhận OTP
+
+			// Generate 6-digit OTP
+			String otpCode = generateOtp();
+			System.out.println("Mã OTP: " + otpCode); // In mã OTP được tạo ra
+
+			// Set expiry time
+			LocalDateTime now = LocalDateTime.now();
+			LocalDateTime expiryTime = now.plusMinutes(5);
+			System.out.println("Thời gian hết hạn OTP: " + expiryTime); // In thời gian hết hạn OTP
+
+			// Save OTP vào cơ sở dữ liệu
+			OtpEntity otpEntity = new OtpEntity();
+			otpEntity.setEmail(request.getEmail());
+			otpEntity.setOtpCode(otpCode);
+			otpEntity.setCreatedAt(now);
+			otpEntity.setExpiryDate(expiryTime);
+			otpEntity.setUsed(false);
+
+			otpRepository.save(otpEntity);
+
+			// In thông tin OTP đã lưu
+			System.out.println("OTP đã được lưu vào cơ sở dữ liệu: " + otpEntity);
+
+			// Gửi email
+			emailService.sendOtpEmail(request.getEmail(), otpCode);
+			System.out.println("Email OTP đã được gửi đi"); // In khi email đã được gửi
+
+			// Tạo response
+			SendOtpResponse response = new SendOtpResponse();
+			response.setMessage("OTP đã được gửi tới email " + request.getEmail());
+			response.setOtpId(otpEntity.getId().toString());
+			response.setExpiryTimeInMillis(expiryTime.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli());
+
+			return ResponseDto.success(response);
+		} catch (Exception e) {
+			System.out.println("Lỗi khi gửi OTP: " + e.getMessage()); // In lỗi nếu có
+			return ResponseDto.error("Lỗi: " + e.getMessage());
+		}
+	}
+
+
 	private String generateOtp() {
 		// Generate a random 6-digit number
 		Random random = new Random();
@@ -555,23 +598,37 @@ public class AuthServiceImpl implements AuthService {
 	public ResponseDto verifyOtp(VerifyOtpRequest request) {
 		try {
 			// Validate phone number and OTP
-			if (request.getPhoneNumber() == null || request.getPhoneNumber().trim().isEmpty()) {
-				VerifyOtpResponse response = new VerifyOtpResponse(false, "Số điện thoại không được để trống !");
+			if (request.getPhoneNumber() == null && request.getEmail() == null) {
+				VerifyOtpResponse response = new VerifyOtpResponse(false, "Số điện thoại hoặc email không được để trống !");
 				return ResponseDto.success(response);
 			}
-			
+
 			if (request.getOtpCode() == null || request.getOtpCode().trim().isEmpty()) {
 				VerifyOtpResponse response = new VerifyOtpResponse(false, "Mã OTP không được để trống !");
 				return ResponseDto.success(response);
 			}
 			
 			// Check if OTP is valid
-			Optional<OtpEntity> otpOptional = otpRepository.findByPhoneNumberAndOtpCodeAndUsedFalseAndExpiryDateAfter(
-					request.getPhoneNumber(), 
-					request.getOtpCode(), 
-					LocalDateTime.now()
-			);
-			
+			Optional<OtpEntity> otpOptional;
+
+			// Nếu có số điện thoại, kiểm tra OTP cho số điện thoại
+			if (request.getPhoneNumber() != null && !request.getPhoneNumber().trim().isEmpty()) {
+				otpOptional = otpRepository.findByPhoneNumberAndOtpCodeAndUsedFalseAndExpiryDateAfter(
+						request.getPhoneNumber(),
+						request.getOtpCode(),
+						LocalDateTime.now()
+				);
+			}
+
+			else {
+				otpOptional = otpRepository.findByEmailAndOtpCodeAndUsedFalseAndExpiryDateAfter(
+						request.getEmail(),
+						request.getOtpCode(),
+						LocalDateTime.now()
+				);
+			}
+
+			// Nếu OTP không hợp lệ hoặc đã hết hạn
 			if (otpOptional.isEmpty()) {
 				VerifyOtpResponse response = new VerifyOtpResponse(false, "Mã OTP không hợp lệ hoặc đã hết hạn !");
 				return ResponseDto.success(response);

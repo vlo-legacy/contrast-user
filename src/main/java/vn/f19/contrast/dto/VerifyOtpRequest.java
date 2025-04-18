@@ -10,6 +10,16 @@ import lombok.Setter;
 @NoArgsConstructor
 @AllArgsConstructor
 public class VerifyOtpRequest {
+
     private String phoneNumber;
+
+    private String email;
+
     private String otpCode;
-} 
+
+    // Kiểm tra xem ít nhất một trong các trường email hoặc phoneNumber có giá trị không null
+    public boolean isValid() {
+        return (phoneNumber != null && !phoneNumber.trim().isEmpty()) ||
+                (email != null && !email.trim().isEmpty());
+    }
+}

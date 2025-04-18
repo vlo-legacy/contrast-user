@@ -49,7 +49,10 @@ keycloak:
   password: 123
   grant-type: password
   max-concurent-sessions: 5
-
+logging:
+  level:
+    org.springframework.transaction: DEBUG
+    org.springframework.mail: DEBUG
 app:
   email:
     use-kafka: true

@@ -11,17 +11,7 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import vn.f19.contrast.dto.ChangePasswordRequest;
-import vn.f19.contrast.dto.ForgotPasswordRequest;
-import vn.f19.contrast.dto.LoginRequest;
-import vn.f19.contrast.dto.LoginResponse;
-import vn.f19.contrast.dto.ResetPasswordRequest;
-import vn.f19.contrast.dto.ResponseDto;
-import vn.f19.contrast.dto.SendOtpRequest;
-import vn.f19.contrast.dto.SendOtpResponse;
-import vn.f19.contrast.dto.TokenRequest;
-import vn.f19.contrast.dto.VerifyOtpRequest;
-import vn.f19.contrast.dto.VerifyOtpResponse;
+import vn.f19.contrast.dto.*;
 import vn.f19.contrast.service.AuthService;
 
 @RestController
@@ -72,7 +62,15 @@ public class AuthController {
 			? ResponseEntity.ok(response)
 			: ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
 	}
-	
+	@PostMapping("/send-email-otp")
+	public ResponseEntity<ResponseDto> sendOtpEmail(@RequestBody SendOtpEmailRequest request) {
+		log.info("Send Email OTP request received for email: {}", request.getEmail());
+		ResponseDto response = authService.sendOtpToEmail(request);
+		return response.getCode() == 200
+				? ResponseEntity.ok(response)
+				: ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+	}
+
 	@PostMapping("/forgot-password")
 	public ResponseEntity<ResponseDto> forgotPassword(@RequestBody ForgotPasswordRequest request) {
 		log.info("Forgot password request received for phone number: {}", request.getPhoneNumber());
@@ -102,10 +100,19 @@ public class AuthController {
 
 	@PostMapping("/verify-otp")
 	public ResponseEntity<ResponseDto> verifyOtp(@RequestBody VerifyOtpRequest request) {
-		log.info("Verify OTP request received for phone number: {}", request.getPhoneNumber());
+		log.info("Verify OTP request received for phone number: {}, or email: {}", request.getPhoneNumber(), request.getEmail());
+
+		// Kiểm tra xem có ít nhất một trường có giá trị không null
+		if (!request.isValid()) {
+			return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(new ResponseDto("Phone number or email must be provided."));
+		}
+
+		// Kiểm tra nếu OTP là valid với email hoặc phone number
 		ResponseDto response = authService.verifyOtp(request);
-		return response.getCode() == 200 
-			? ResponseEntity.ok(response)
-			: ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+
+		return response.getCode() == 200
+				? ResponseEntity.ok(response)
+				: ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
 	}
+
 }
