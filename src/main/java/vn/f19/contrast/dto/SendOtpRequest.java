@@ -11,4 +11,5 @@ import lombok.Setter;
 @AllArgsConstructor
 public class SendOtpRequest {
     private String phoneNumber;
+    private String email;
 } 

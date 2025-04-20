@@ -405,20 +405,23 @@ public class AuthServiceImpl implements AuthService {
 	public ResponseDto forgotPassword(ForgotPasswordRequest request) {
 		try {
 			String phoneNumber = request.getPhoneNumber();
-			
+			String email = request.getEmail();
 			// Validate phone number
-			if (phoneNumber == null || phoneNumber.trim().isEmpty()) {
-				return ResponseDto.error("Số điện thoại không được để trống !");
+			if ((phoneNumber == null || phoneNumber.trim().isEmpty()) &&
+					(email == null || email.trim().isEmpty())) {
+				return ResponseDto.error("Bạn phải nhập email hoặc số điện thoại !");
 			}
-			
 			// Create and send OTP
-			SendOtpRequest otpRequest = new SendOtpRequest(phoneNumber);
+			SendOtpRequest otpRequest = new SendOtpRequest();
+			otpRequest.setPhoneNumber(phoneNumber);
+			otpRequest.setEmail(email);
+
+			// Gửi OTP
 			ResponseDto otpResponse = sendOtp(otpRequest);
-			
 			if (otpResponse.getCode() == 200) {
-				return ResponseDto.success("Mã OTP đã được gửi đến số điện thoại của bạn");
+				return ResponseDto.success("Mã OTP đã được gửi đến " +
+						(phoneNumber != null ? "số điện thoại của bạn" : "email của bạn"));
 			} else {
-				// If there was an error sending OTP, return the error
 				return ResponseDto.error(otpResponse.getMsg());
 			}
 		} catch (Exception e) {
@@ -499,41 +502,45 @@ public class AuthServiceImpl implements AuthService {
 	@Transactional
 	public ResponseDto sendOtp(SendOtpRequest request) {
 		try {
-			// Validate phone number
-			if (request.getPhoneNumber() == null || request.getPhoneNumber().trim().isEmpty()) {
-				return ResponseDto.error("Số điện thoại không được để trống !");
-			}
-			
-			// Generate 6-digit OTP
 			String otpCode = generateOtp();
-			
-			// Set OTP expiry time (5 minutes from now)
 			LocalDateTime now = LocalDateTime.now();
 			LocalDateTime expiryTime = now.plusMinutes(5);
-			
-			// Save OTP to database
+
 			OtpEntity otpEntity = new OtpEntity();
-			otpEntity.setPhoneNumber(request.getPhoneNumber());
 			otpEntity.setOtpCode(otpCode);
 			otpEntity.setCreatedAt(now);
 			otpEntity.setExpiryDate(expiryTime);
 			otpEntity.setUsed(false);
-			
-			otpRepository.save(otpEntity);
-			
-			//SMS service----------------------------------------------
-			
-			// Create response
+
 			SendOtpResponse response = new SendOtpResponse();
-			response.setMessage("OTP gửi thành công đến số điện thoại " + request.getPhoneNumber());
+			response.setExpiryTimeInMillis(expiryTime.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli());
+
+			if (request.getPhoneNumber() != null && !request.getPhoneNumber().trim().isEmpty()) {
+				// Gửi OTP qua SMS
+				otpEntity.setPhoneNumber(request.getPhoneNumber());
+				otpRepository.save(otpEntity);
+
+
+				response.setMessage("OTP đã được gửi đến số điện thoại " + request.getPhoneNumber());
+			} else if (request.getEmail() != null && !request.getEmail().trim().isEmpty()) {
+				// Gửi OTP qua Email
+				otpEntity.setEmail(request.getEmail());
+				otpRepository.save(otpEntity);
+
+				emailService.sendOtpEmail(request.getEmail(), otpCode);
+
+				response.setMessage("OTP đã được gửi tới email " + request.getEmail());
+			} else {
+				return ResponseDto.error("Bạn phải nhập email hoặc số điện thoại !");
+			}
+
 			response.setOtpId(otpEntity.getId().toString());
-			response.setExpiryTimeInMillis(expiryTime.atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli());
-			
 			return ResponseDto.success(response);
 		} catch (Exception e) {
 			return ResponseDto.error("Lỗi: " + e.getMessage());
 		}
 	}
+
 
 	@Transactional
 	@Override
