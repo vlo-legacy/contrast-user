@@ -25,5 +25,9 @@ public class ResponseDto {
 	public static ResponseDto error(String message) {
 		return new ResponseDto(400, message, null);
 	}
+	
+	public static ResponseDto error(int code, String message) {
+		return new ResponseDto(code, message, null);
+	}
 }
 

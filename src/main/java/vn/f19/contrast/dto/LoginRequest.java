@@ -1,12 +1,26 @@
 package vn.f19.contrast.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
+@Schema(description = "Đối tượng yêu cầu đăng nhập")
 public class LoginRequest {
 
+	@Schema(description = "Tên đăng nhập (số điện thoại)", example = "0912345678", required = true)
 	private String username;
+	
+	@Schema(description = "Mật khẩu", example = "Matkhau@123", required = true)
 	private String password;
+	
+	@Schema(description = "Ghi nhớ đăng nhập", example = "true")
 	private boolean rememberMe;
+	
+	@Schema(description = "Token FCM cho thông báo đẩy", example = "fcm_token_example")
 	private String fcmToken;
+	
+	@Schema(description = "ID thiết bị", example = "device_id_example")
 	private String deviceId;
+	
+	@Schema(description = "Nền tảng thiết bị (Android/iOS/Web)", example = "Android")
 	private String platform;
 
 	public String getUsername() {

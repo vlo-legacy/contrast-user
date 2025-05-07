@@ -11,11 +11,18 @@ import vn.f19.contrast.dto.CreateUserRequest;
 import vn.f19.contrast.dto.PaginatedResponse;
 import vn.f19.contrast.dto.QueryUserDTO;
 import vn.f19.contrast.dto.ResponseDto;
+import vn.f19.contrast.dto.UpdateUserRequest;
 import vn.f19.contrast.dto.UserDTO;
 import vn.f19.contrast.service.UserService;
 
 import java.util.List;
 import java.util.Map;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 
 @RestController
 @RequestMapping("/v1/user")
@@ -25,17 +32,13 @@ public class UserController {
 
 	@Autowired
 	private UserService userService;
-
-	@PostMapping
-	public ResponseEntity<ResponseDto> createUser(@RequestBody UserDTO request) {
-		log.info("Create user request received");
-		ResponseDto response = userService.createUser(request);
-		return response.getCode() == 200 
-			? ResponseEntity.ok(response)
-			: ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
-	}
 	
 	@PostMapping("/register")
+	@Operation(summary = "Đăng ký người dùng mới", 
+		description = "API để đăng ký người dùng mới vào hệ thống Keycloak")
+	@ApiResponse(responseCode = "200", description = "Đăng ký thành công",
+		content = @Content(schema = @Schema(implementation = ResponseDto.class)))
+	@ApiResponse(responseCode = "400", description = "Lỗi khi đăng ký")
 	public ResponseEntity<ResponseDto> registerUser(@RequestBody CreateUserRequest request) {
 		log.info("Register user request received for phone number: {}", request.getPhoneNumber());
 		ResponseDto response = userService.registerUser(request);
@@ -44,54 +47,12 @@ public class UserController {
 			: ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
 	}
 
-	//@GetMapping("/{userId}")
-	public ResponseEntity<ResponseDto> getUser(@PathVariable String userId) {
-		log.info("Get user request received for userId: {}", userId);
-		ResponseDto response = userService.getUser(userId);
-		return response.getCode() == 200 
-			? ResponseEntity.ok(response)
-			: ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
-	}
-
-	//@GetMapping("/getAll")
-	public ResponseEntity<ResponseDto> getAllUsers() {
-		log.info("Get all users request received");
-		ResponseDto response = userService.getAllUsers();
-		return response.getCode() == 200 
-			? ResponseEntity.ok(response)
-			: ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
-	}
-
-	//@PostMapping("/search")
-	public ResponseEntity<ResponseDto> searchUsers(@RequestBody QueryUserDTO request) {
-		log.info("Search users request received");
-		ResponseDto response = userService.searchUsersFromDatabase(request);
-		return response.getCode() == 200 
-			? ResponseEntity.ok(response)
-			: ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
-	}
-
-	//@PutMapping("/{userId}")
-	public ResponseEntity<ResponseDto> updateUser(
-			@PathVariable String userId, 
-			@RequestBody UserDTO request) {
-		log.info("Update user request received for userId: {}", userId);
-		ResponseDto response = userService.updateUser(userId, request);
-		return response.getCode() == 200 
-			? ResponseEntity.ok(response)
-			: ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
-	}
-
-	//@DeleteMapping("/{userId}")
-	public ResponseEntity<ResponseDto> deleteUser(@PathVariable String userId) {
-		log.info("Delete user request received for userId: {}", userId);
-		ResponseDto response = userService.deleteUser(userId);
-		return response.getCode() == 200 
-			? ResponseEntity.ok(response)
-			: ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
-	}
-
 	@GetMapping("/currentUser")
+	@Operation(summary = "Lấy thông tin người dùng hiện tại", 
+		description = "Lấy thông tin của người dùng đang đăng nhập dựa trên token")
+	@ApiResponse(responseCode = "200", description = "Lấy thông tin thành công",
+		content = @Content(schema = @Schema(implementation = ResponseDto.class)))
+	@ApiResponse(responseCode = "400", description = "Lỗi khi lấy thông tin")
 	public ResponseEntity<ResponseDto> getCurrentUserInfo(
 			@RequestHeader("Authorization") String authHeader) {
 		log.info("Get current user info request received");
@@ -99,5 +60,79 @@ public class UserController {
 		return response.getCode() == 200 
 			? ResponseEntity.ok(response)
 			: ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+	}
+	
+	@PostMapping("/query")
+	@Operation(summary = "Truy vấn danh sách người dùng với bộ lọc", 
+		description = "Tìm kiếm người dùng với các bộ lọc khác nhau từ các thuộc tính trong bảng user_attribute của Keycloak")
+	@ApiResponse(responseCode = "200", description = "Truy vấn thành công",
+		content = @Content(schema = @Schema(implementation = PaginatedResponse.class)))
+	@ApiResponse(responseCode = "400", description = "Lỗi khi truy vấn")
+	public ResponseEntity<PaginatedResponse<UserDTO>> queryUsers(
+			@RequestBody QueryUserDTO queryDTO) {
+		
+		log.info("Query users request received with criteria: userName={}, phoneNumber={}, email={}, fullName={}, gender={}, occupation={}, dateOfBirth={}",
+				queryDTO.getUserName(), queryDTO.getPhoneNumber(), queryDTO.getEmail(), 
+				queryDTO.getFullName(), queryDTO.getGender(), queryDTO.getOccupation(),
+				queryDTO.getDateOfBirth());
+		
+		// Ensure pagination defaults are set
+		if (queryDTO.getPage() == null) {
+			queryDTO.setPage(0);
+		}
+		if (queryDTO.getSize() == null) {
+			queryDTO.setSize(10);
+		}
+		
+		PaginatedResponse<UserDTO> response = userService.queryUsers(queryDTO);
+		return response.getStatus() == 1
+			? ResponseEntity.ok(response)
+			: ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+	}
+	
+	@GetMapping("/{userId}")
+	@Operation(summary = "Lấy thông tin người dùng theo ID", 
+		description = "Truy xuất thông tin người dùng từ Keycloak dựa trên ID")
+	@ApiResponse(responseCode = "200", description = "Lấy thông tin thành công",
+		content = @Content(schema = @Schema(implementation = ResponseDto.class)))
+	@ApiResponse(responseCode = "404", description = "Không tìm thấy người dùng")
+	public ResponseEntity<ResponseDto> getUserById(
+			@PathVariable String userId) {
+		log.info("Get user by ID request received for userId: {}", userId);
+		ResponseDto response = userService.getUserById(userId);
+		return response.getCode() == 200 
+			? ResponseEntity.ok(response)
+			: ResponseEntity.status(HttpStatus.valueOf(response.getCode())).body(response);
+	}
+	
+	@PutMapping("/{userId}")
+	@Operation(summary = "Cập nhật thông tin người dùng", 
+		description = "Cập nhật thông tin của người dùng đã tồn tại trong Keycloak")
+	@ApiResponse(responseCode = "200", description = "Cập nhật thành công",
+		content = @Content(schema = @Schema(implementation = ResponseDto.class)))
+	@ApiResponse(responseCode = "404", description = "Không tìm thấy người dùng")
+	public ResponseEntity<ResponseDto> updateUser(
+			@PathVariable String userId,
+			@RequestBody UpdateUserRequest request) {
+		log.info("Update user request received for userId: {}", userId);
+		ResponseDto response = userService.updateUser(userId, request);
+		return response.getCode() == 200 
+			? ResponseEntity.ok(response)
+			: ResponseEntity.status(HttpStatus.valueOf(response.getCode())).body(response);
+	}
+	
+	@DeleteMapping("/{userId}")
+	@Operation(summary = "Xóa người dùng", 
+		description = "Xóa người dùng khỏi hệ thống Keycloak")
+	@ApiResponse(responseCode = "200", description = "Xóa thành công",
+		content = @Content(schema = @Schema(implementation = ResponseDto.class)))
+	@ApiResponse(responseCode = "404", description = "Không tìm thấy người dùng")
+	public ResponseEntity<ResponseDto> deleteUser(
+			@PathVariable String userId) {
+		log.info("Delete user request received for userId: {}", userId);
+		ResponseDto response = userService.deleteUser(userId);
+		return response.getCode() == 200 
+			? ResponseEntity.ok(response)
+			: ResponseEntity.status(HttpStatus.valueOf(response.getCode())).body(response);
 	}
 }

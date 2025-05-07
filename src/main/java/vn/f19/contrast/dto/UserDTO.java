@@ -1,119 +1,40 @@
 package vn.f19.contrast.dto;
 
-import java.util.List;
+import java.time.LocalDate;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Schema(description = "Đối tượng chứa thông tin người dùng")
 public class UserDTO {
-	private String userName;
-	private String fullName;
-	private List<String> group;
-	private List<String> groupName;
-	private String unitManagement;
-	private String nameUnitManagement;
-	private String email;
-	private String phone;
-	private String position;
+	@Schema(description = "ID người dùng trong hệ thống Keycloak")
 	private String id;
-	private String des;
-	private String lastLoginTime;
-
-	public String getNameUnitManagement() {
-		return nameUnitManagement;
-	}
-
-	public void setNameUnitManagement(String nameUnitManagement) {
-		this.nameUnitManagement = nameUnitManagement;
-	}
-
-	public String getLastLoginTime() {
-		return lastLoginTime;
-	}
-
-	public void setLastLoginTime(String lastLoginTime) {
-		this.lastLoginTime = lastLoginTime;
-	}
-
-	public String getDes() {
-		return des;
-	}
-
-	public void setDes(String des) {
-		this.des = des;
-	}
-
-	public String getUserName() {
-		return userName;
-	}
-
-	public void setUserName(String userName) {
-		this.userName = userName;
-	}
-
-	public String getFullName() {
-		return fullName;
-	}
-
-	public void setFullName(String fullName) {
-		this.fullName = fullName;
-	}
-
-	public List<String> getGroup() {
-		return group;
-	}
-
-	public void setGroup(List<String> group) {
-		this.group = group;
-	}
-
-	public List<String> getGroupName() {
-		return groupName;
-	}
-
-	public void setGroupName(List<String> groupName) {
-		this.groupName = groupName;
-	}
-
-	public String getUnitManagement() {
-		return unitManagement;
-	}
-
-	public void setUnitManagement(String unitManagement) {
-		this.unitManagement = unitManagement;
-	}
-
-	public String getEmail() {
-		return email;
-	}
-
-	public void setEmail(String email) {
-		this.email = email;
-	}
-
-	public String getPhone() {
-		return phone;
-	}
-
-	public void setPhone(String phone) {
-		this.phone = phone;
-	}
-
-	public String getPosition() {
-		return position;
-	}
-
-	public void setPosition(String position) {
-		this.position = position;
-	}
-
-	public String getId() {
-		return id;
-	}
-
-	public void setId(String id) {
-		this.id = id;
-	}
-
-	public UserDTO() {
-		super();
-	}
-
+	
+	@Schema(description = "Tên đăng nhập", example = "nguyenvana")
+	private String userName;
+	
+	@Schema(description = "Số điện thoại", example = "0912345678")
+	private String phoneNumber;
+	
+	@Schema(description = "Họ và tên đầy đủ", example = "Nguyễn Văn A")
+	private String fullName;
+	
+	@Schema(description = "Nghề nghiệp", example = "Kỹ sư phần mềm")
+	private String occupation;
+	
+	@Schema(description = "Địa chỉ email", example = "example@gmail.com")
+	private String email;
+	
+	@Schema(description = "Ngày sinh", example = "1990-01-01")
+	private LocalDate dateOfBirth;
+	
+	@Schema(description = "Giới tính", example = "Nam")
+	private String gender;
 }

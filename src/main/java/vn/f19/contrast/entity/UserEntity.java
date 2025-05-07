@@ -6,7 +6,9 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.ToString;
+import org.hibernate.annotations.Immutable;
 
+import java.time.LocalDate;
 import java.util.Date;
 
 @Setter
@@ -16,64 +18,88 @@ import java.util.Date;
 @AllArgsConstructor
 @NoArgsConstructor
 @ToString
+@Immutable // Mark entity as read-only to prevent Hibernate from modifying the table
 public class UserEntity {
 
     @Id
     @Column(name = "id", nullable = false, updatable = false)
     private String id;
     
-    @Column(name = "username")
+    @Column(name = "username", updatable = false)
     private String userName;
     
-    @Column(name = "first_name")
+    @Column(name = "first_name", updatable = false)
     private String firstName;
     
-    @Column(name = "last_name")
+    @Column(name = "last_name", updatable = false)
     private String lastName;
     
-    @Column(name = "email")
+    @Column(name = "email", updatable = false)
     private String email;
     
-    @Column(name = "enabled")
+    @Column(name = "enabled", updatable = false)
     private Boolean enabled;
     
-    @Column(name = "email_verified")
+    @Column(name = "email_verified", updatable = false)
     private Boolean emailVerified;
     
-    @Column(name = "created_timestamp")
+    @Column(name = "created_timestamp", updatable = false)
     private Long createdTimestamp;
     
-    @Column(name = "realm_id")
+    @Column(name = "realm_id", updatable = false)
     private String realmId;
     
-    @Column(name = "not_before")
+    @Column(name = "not_before", updatable = false)
     private Long notBefore;
     
-    @Column(name = "service_account_client_link")
+    @Column(name = "service_account_client_link", updatable = false)
     private String serviceAccountClientLink;
     
-    @Column(name = "federation_link")
+    @Column(name = "federation_link", updatable = false)
     private String federationLink;
     
-    // Transient fields that will be populated from other tables
+    // Fields that will be populated from user_attribute table
     @Transient
-    private String phone;
+    private String phoneNumber;
     
     @Transient
-    private String position;
+    private String occupation;
     
     @Transient
-    private String unitManagement;
+    private LocalDate dateOfBirth;
     
     @Transient
-    private String des;
+    private String gender;
     
     @Transient
-    private Date lastLoginTime;
+    private String fullName;
     
-    @Transient
-    private String groups;
+    // Helper method to set first and last name from fullName
+    public void setFullName(String fullName) {
+        this.fullName = fullName;
+        if (fullName != null && !fullName.isEmpty()) {
+            String[] names = fullName.split(" ", 2);
+            if (names.length > 0) {
+                this.firstName = names[0];
+                if (names.length > 1) {
+                    this.lastName = names[1];
+                }
+            }
+        }
+    }
     
-    @Transient
-    private String groupNames;
+    public String getFullName() {
+        if (this.fullName != null) {
+            return this.fullName;
+        }
+        
+        if (firstName != null && lastName != null) {
+            return firstName + " " + lastName;
+        } else if (firstName != null) {
+            return firstName;
+        } else if (lastName != null) {
+            return lastName;
+        }
+        return "";
+    }
 } 

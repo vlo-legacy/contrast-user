@@ -1,8 +1,16 @@
 package vn.f19.contrast.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
+@Schema(description = "Đối tượng yêu cầu thay đổi mật khẩu")
 public class ChangePasswordRequest {
+    @Schema(description = "Mật khẩu hiện tại", example = "Matkhaucu@123", required = true)
     private String currentPassword;
+    
+    @Schema(description = "Mật khẩu mới", example = "Matkhaumoi@123", required = true)
     private String newPassword;
+    
+    @Schema(description = "Xác nhận mật khẩu mới", example = "Matkhaumoi@123", required = true)
     private String confirmPassword;
 
     public String getCurrentPassword() {

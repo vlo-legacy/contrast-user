@@ -11,6 +11,11 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import vn.f19.contrast.dto.ChangePasswordRequest;
 import vn.f19.contrast.dto.ForgotPasswordRequest;
 import vn.f19.contrast.dto.LoginRequest;
@@ -26,6 +31,7 @@ import vn.f19.contrast.service.AuthService;
 
 @RestController
 @RequestMapping("/v1/auth")
+@Tag(name = "Xác thực", description = "APIs xác thực và quản lý phiên đăng nhập")
 public class AuthController {
 
 	private static final Logger log = LoggerFactory.getLogger(AuthController.class);
@@ -34,6 +40,11 @@ public class AuthController {
 	private AuthService authService;
 
 	@PostMapping("/login")
+	@Operation(summary = "Đăng nhập", 
+		description = "Đăng nhập vào hệ thống với tên đăng nhập và mật khẩu")
+	@ApiResponse(responseCode = "200", description = "Đăng nhập thành công",
+		content = @Content(schema = @Schema(implementation = ResponseDto.class)))
+	@ApiResponse(responseCode = "400", description = "Lỗi đăng nhập")
 	public ResponseEntity<ResponseDto> login(@RequestBody LoginRequest request) {
 		log.info("Login request received for username: {}", request.getUsername());
 		ResponseDto response = authService.login(request);
@@ -43,6 +54,11 @@ public class AuthController {
 	}
 
 	@PostMapping("/refresh")
+	@Operation(summary = "Làm mới token", 
+		description = "Làm mới access token bằng refresh token")
+	@ApiResponse(responseCode = "200", description = "Làm mới token thành công",
+		content = @Content(schema = @Schema(implementation = ResponseDto.class)))
+	@ApiResponse(responseCode = "400", description = "Lỗi làm mới token")
 	public ResponseEntity<ResponseDto> refreshToken(@RequestBody TokenRequest request) {
 		log.info("Token refresh request received");
 		ResponseDto response = authService.refreshToken(request.getRefreshToken(), request.getDeviceId());
@@ -52,6 +68,11 @@ public class AuthController {
 	}
 
 	@PostMapping("/logout")
+	@Operation(summary = "Đăng xuất", 
+		description = "Đăng xuất khỏi hệ thống và hủy token")
+	@ApiResponse(responseCode = "200", description = "Đăng xuất thành công",
+		content = @Content(schema = @Schema(implementation = ResponseDto.class)))
+	@ApiResponse(responseCode = "400", description = "Lỗi đăng xuất")
 	public ResponseEntity<ResponseDto> logout(
 			@RequestBody TokenRequest request,
 			@RequestHeader(value = "Authorization", required = false) String authHeader) {
@@ -63,6 +84,11 @@ public class AuthController {
 	}
 
 	@PostMapping("/change-password")
+	@Operation(summary = "Đổi mật khẩu", 
+		description = "Đổi mật khẩu của người dùng hiện tại")
+	@ApiResponse(responseCode = "200", description = "Đổi mật khẩu thành công",
+		content = @Content(schema = @Schema(implementation = ResponseDto.class)))
+	@ApiResponse(responseCode = "400", description = "Lỗi đổi mật khẩu")
 	public ResponseEntity<ResponseDto> changePassword(
 			@RequestBody ChangePasswordRequest request,
 			@RequestHeader(value = "Authorization", required = true) String authHeader) {
@@ -74,6 +100,11 @@ public class AuthController {
 	}
 	
 	@PostMapping("/forgot-password")
+	@Operation(summary = "Quên mật khẩu", 
+		description = "Bắt đầu quá trình khôi phục mật khẩu cho người dùng")
+	@ApiResponse(responseCode = "200", description = "Yêu cầu khôi phục mật khẩu thành công",
+		content = @Content(schema = @Schema(implementation = ResponseDto.class)))
+	@ApiResponse(responseCode = "400", description = "Lỗi yêu cầu khôi phục mật khẩu")
 	public ResponseEntity<ResponseDto> forgotPassword(@RequestBody ForgotPasswordRequest request) {
 		log.info("Forgot password request received for phone number: {}", request.getPhoneNumber());
 		ResponseDto response = authService.forgotPassword(request);
@@ -83,6 +114,11 @@ public class AuthController {
 	}
 	
 	@PostMapping("/reset-password")
+	@Operation(summary = "Đặt lại mật khẩu", 
+		description = "Đặt lại mật khẩu mới sau khi xác nhận OTP")
+	@ApiResponse(responseCode = "200", description = "Đặt lại mật khẩu thành công",
+		content = @Content(schema = @Schema(implementation = ResponseDto.class)))
+	@ApiResponse(responseCode = "400", description = "Lỗi đặt lại mật khẩu")
 	public ResponseEntity<ResponseDto> resetPassword(@RequestBody ResetPasswordRequest request) {
 		log.info("Reset password request received for phone number: {}", request.getPhoneNumber());
 		ResponseDto response = authService.resetPassword(request);
@@ -92,6 +128,11 @@ public class AuthController {
 	}
 	
 	@PostMapping("/send-otp")
+	@Operation(summary = "Gửi mã OTP", 
+		description = "Gửi mã OTP đến số điện thoại người dùng để xác thực")
+	@ApiResponse(responseCode = "200", description = "Gửi mã OTP thành công",
+		content = @Content(schema = @Schema(implementation = ResponseDto.class)))
+	@ApiResponse(responseCode = "400", description = "Lỗi gửi mã OTP")
 	public ResponseEntity<ResponseDto> sendOtp(@RequestBody SendOtpRequest request) {
 		log.info("Send OTP request received for phone number: {}", request.getPhoneNumber());
 		ResponseDto response = authService.sendOtp(request);
@@ -101,6 +142,11 @@ public class AuthController {
 	}
 
 	@PostMapping("/verify-otp")
+	@Operation(summary = "Xác thực mã OTP", 
+		description = "Xác thực mã OTP mà người dùng đã nhận")
+	@ApiResponse(responseCode = "200", description = "Xác thực mã OTP thành công",
+		content = @Content(schema = @Schema(implementation = ResponseDto.class)))
+	@ApiResponse(responseCode = "400", description = "Lỗi xác thực mã OTP")
 	public ResponseEntity<ResponseDto> verifyOtp(@RequestBody VerifyOtpRequest request) {
 		log.info("Verify OTP request received for phone number: {}", request.getPhoneNumber());
 		ResponseDto response = authService.verifyOtp(request);

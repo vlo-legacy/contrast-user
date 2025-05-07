@@ -20,7 +20,7 @@ spring:
           issuer-uri: http://192.168.24.101:8081/realms/contrast
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: validate
     properties:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
