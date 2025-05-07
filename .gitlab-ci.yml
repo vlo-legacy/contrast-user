@@ -1,7 +1,6 @@
 stages:
   - build
   - deploy
-  - deploy-staging
 
 variables:
   GIT_DEPTH: 0
@@ -9,9 +8,7 @@ variables:
   GIT_SSL_NO_VERIFY: 'true'
 
 include:
-  - project: 'gtcc/cicd'
+  - project: 'f19/contrast/cicd'
     file: docker-build.yaml
-  - project: 'gtcc/cicd'
+  - project: 'f19/contrast/cicd'
     file: deploy.yaml
-  - project: 'gtcc/cicd'
-    file: deploy-staging.yaml
