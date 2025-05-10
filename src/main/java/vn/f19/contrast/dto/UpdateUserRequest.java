@@ -7,6 +7,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import vn.f19.contrast.enums.Role;
 
 @Getter
 @Setter
@@ -34,4 +35,7 @@ public class UpdateUserRequest {
     
     @Schema(description = "Mật khẩu mới (không bắt buộc)", example = "matkhaumoi123")
     private String password;
+    
+    @Schema(description = "Vai trò của người dùng (CUSTOMER hoặc EMPLOYEE)", example = "CUSTOMER")
+    private Role role;
 } 

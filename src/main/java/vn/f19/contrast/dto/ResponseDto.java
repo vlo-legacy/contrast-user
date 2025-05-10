@@ -29,5 +29,13 @@ public class ResponseDto {
 	public static ResponseDto error(int code, String message) {
 		return new ResponseDto(code, message, null);
 	}
+	
+	public static ResponseDto warning(String message) {
+		return new ResponseDto(200, message, null);
+	}
+	
+	public static ResponseDto warning(String message, Object data) {
+		return new ResponseDto(200, message, data);
+	}
 }
 

@@ -489,6 +489,18 @@ public class UserService {
 				keycloak.realm(realm).users().get(userId).resetPassword(credential);
 			}
 			
+			// If role is provided, update it
+			if (request.getRole() != null) {
+				AssignRoleRequest roleRequest = new AssignRoleRequest(request.getRole());
+				ResponseDto roleResponse = assignRoleToUser(userId, roleRequest);
+				
+				if (roleResponse.getCode() != 200) {
+					// If role assignment fails, still continue with user update but return warning
+					return ResponseDto.warning(
+						"User updated successfully but role assignment failed: " + roleResponse.getMsg());
+				}
+			}
+			
 			return ResponseDto.success("User updated successfully");
 		} catch (Exception e) {
 			e.printStackTrace();

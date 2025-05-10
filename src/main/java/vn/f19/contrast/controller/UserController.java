@@ -111,14 +111,15 @@ public class UserController {
 	
 	@PutMapping("/{userId}")
 	@Operation(summary = "Cập nhật thông tin người dùng", 
-		description = "Cập nhật thông tin của người dùng đã tồn tại trong Keycloak")
+		description = "Cập nhật thông tin của người dùng đã tồn tại trong Keycloak, bao gồm thông tin cá nhân và vai trò (CUSTOMER hoặc EMPLOYEE)")
 	@ApiResponse(responseCode = "200", description = "Cập nhật thành công",
 		content = @Content(schema = @Schema(implementation = ResponseDto.class)))
 	@ApiResponse(responseCode = "404", description = "Không tìm thấy người dùng")
+	@ApiResponse(responseCode = "400", description = "Lỗi khi cập nhật thông tin")
 	public ResponseEntity<ResponseDto> updateUser(
 			@PathVariable String userId,
 			@RequestBody UpdateUserRequest request) {
-		log.info("Update user request received for userId: {}", userId);
+		log.info("Update user request received for userId: {}, role: {}", userId, request.getRole());
 		ResponseDto response = userService.updateUser(userId, request);
 		return response.getCode() == 200 
 			? ResponseEntity.ok(response)
