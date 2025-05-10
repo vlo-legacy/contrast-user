@@ -18,11 +18,11 @@ public interface AuthService {
 
 	ResponseDto login(LoginRequest request);
 
-	ResponseDto logout(String refreshToken, String authHeader, String deviceId);
+	ResponseDto logout(String refreshToken, String deviceId);
 
 	ResponseDto refreshToken(String refreshToken, String deviceId);
 	
-	ResponseDto changePassword(ChangePasswordRequest request, String authHeader);
+	ResponseDto changePassword(ChangePasswordRequest request);
 	
 	ResponseDto forgotPassword(ForgotPasswordRequest request);
 	

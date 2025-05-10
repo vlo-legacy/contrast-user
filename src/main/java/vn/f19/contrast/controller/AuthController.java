@@ -5,9 +5,11 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -73,11 +75,9 @@ public class AuthController {
 	@ApiResponse(responseCode = "200", description = "Đăng xuất thành công",
 		content = @Content(schema = @Schema(implementation = ResponseDto.class)))
 	@ApiResponse(responseCode = "400", description = "Lỗi đăng xuất")
-	public ResponseEntity<ResponseDto> logout(
-			@RequestBody TokenRequest request,
-			@RequestHeader(value = "Authorization", required = false) String authHeader) {
+	public ResponseEntity<ResponseDto> logout(@RequestBody TokenRequest request) {
 		log.info("Logout request received");
-		ResponseDto response = authService.logout(request.getRefreshToken(), authHeader, request.getDeviceId());
+		ResponseDto response = authService.logout(request.getRefreshToken(), request.getDeviceId());
 		return response.getCode() == 200 
 			? ResponseEntity.ok(response)
 			: ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
@@ -89,11 +89,9 @@ public class AuthController {
 	@ApiResponse(responseCode = "200", description = "Đổi mật khẩu thành công",
 		content = @Content(schema = @Schema(implementation = ResponseDto.class)))
 	@ApiResponse(responseCode = "400", description = "Lỗi đổi mật khẩu")
-	public ResponseEntity<ResponseDto> changePassword(
-			@RequestBody ChangePasswordRequest request,
-			@RequestHeader(value = "Authorization", required = true) String authHeader) {
+	public ResponseEntity<ResponseDto> changePassword(@RequestBody ChangePasswordRequest request) {
 		log.info("Change password request received");
-		ResponseDto response = authService.changePassword(request, authHeader);
+		ResponseDto response = authService.changePassword(request);
 		return response.getCode() == 200 
 			? ResponseEntity.ok(response)
 			: ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);

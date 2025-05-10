@@ -13,7 +13,12 @@ import vn.f19.contrast.dto.QueryUserDTO;
 import vn.f19.contrast.dto.ResponseDto;
 import vn.f19.contrast.dto.UpdateUserRequest;
 import vn.f19.contrast.dto.UserDTO;
+import vn.f19.contrast.dto.AssignRoleRequest;
 import vn.f19.contrast.service.UserService;
+import vn.f19.contrast.enums.Role;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.util.List;
 import java.util.Map;
@@ -53,10 +58,9 @@ public class UserController {
 	@ApiResponse(responseCode = "200", description = "Lấy thông tin thành công",
 		content = @Content(schema = @Schema(implementation = ResponseDto.class)))
 	@ApiResponse(responseCode = "400", description = "Lỗi khi lấy thông tin")
-	public ResponseEntity<ResponseDto> getCurrentUserInfo(
-			@RequestHeader("Authorization") String authHeader) {
+	public ResponseEntity<ResponseDto> getCurrentUserInfo() {
 		log.info("Get current user info request received");
-		ResponseDto response = userService.getCurrentUserInfoFromDatabase(authHeader);
+		ResponseDto response = userService.getCurrentUserInfo();
 		return response.getCode() == 200 
 			? ResponseEntity.ok(response)
 			: ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
@@ -131,6 +135,25 @@ public class UserController {
 			@PathVariable String userId) {
 		log.info("Delete user request received for userId: {}", userId);
 		ResponseDto response = userService.deleteUser(userId);
+		return response.getCode() == 200 
+			? ResponseEntity.ok(response)
+			: ResponseEntity.status(HttpStatus.valueOf(response.getCode())).body(response);
+	}
+	
+	@PutMapping("/{userId}/role")
+	@Operation(summary = "Gán vai trò cho người dùng", 
+		description = "Gán vai trò CUSTOMER hoặc EMPLOYEE cho người dùng")
+	@ApiResponse(responseCode = "200", description = "Gán vai trò thành công",
+		content = @Content(schema = @Schema(implementation = ResponseDto.class)))
+	@ApiResponse(responseCode = "404", description = "Không tìm thấy người dùng")
+	@ApiResponse(responseCode = "400", description = "Lỗi khi gán vai trò")
+	public ResponseEntity<ResponseDto> assignRoleToUser(
+			@PathVariable String userId,
+			@RequestParam Role role) {
+		log.info("Assign role request received for userId: {}, role: {}", userId, role);
+		
+		AssignRoleRequest request = new AssignRoleRequest(role);
+		ResponseDto response = userService.assignRoleToUser(userId, request);
 		return response.getCode() == 200 
 			? ResponseEntity.ok(response)
 			: ResponseEntity.status(HttpStatus.valueOf(response.getCode())).body(response);

@@ -27,6 +27,11 @@ import vn.f19.contrast.repository.UserRepository;
 import vn.f19.contrast.dto.CreateUserRequest;
 import vn.f19.contrast.repository.OtpRepository;
 import vn.f19.contrast.entity.OtpEntity;
+import vn.f19.contrast.enums.Role;
+import vn.f19.contrast.dto.AssignRoleRequest;
+import vn.f19.contrast.dto.CurrentUserDto;
+import vn.f19.contrast.service.IAuthenticationFacade;
+import org.keycloak.representations.idm.ClientRepresentation;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -57,6 +62,9 @@ public class UserService {
 
 	@Autowired
 	private OtpRepository otpRepository;
+
+	@Autowired
+	private IAuthenticationFacade authenticationFacade;
 
 	private String getFirstName(String fullName) {
 		String[] nameParts = fullName.split(" ");
@@ -149,12 +157,47 @@ public class UserService {
 		}
 	}
 
-	public ResponseDto getCurrentUserInfoFromDatabase(String authHeader) {
+	/**
+	 * Get the user's role from Keycloak client roles
+	 * 
+	 * @param userId The user ID
+	 * @return The Role enum value or null if no matching role found
+	 */
+	private Role getUserRole(String userId) {
 		try {
-			// Parse the token
-			String token = authHeader.replace("Bearer ", "");
-			AccessToken accessToken = TokenVerifier.create(token, AccessToken.class).getToken();
-			String userId = accessToken.getSubject();
+			// Find client ID first
+			String clientUUID = null;
+			List<ClientRepresentation> clients = keycloak.realm(realm).clients().findByClientId(clientId);
+			if (clients.isEmpty()) {
+				return null;
+			}
+			clientUUID = clients.get(0).getId();
+			
+			// Get client roles for the user
+			List<RoleRepresentation> roles = keycloak.realm(realm).users().get(userId)
+				.roles().clientLevel(clientUUID).listAll();
+			
+			// Find a matching role name in our Role enum
+			for (RoleRepresentation role : roles) {
+				try {
+					return Role.valueOf(role.getName());
+				} catch (IllegalArgumentException e) {
+					// Role name doesn't match any in our enum, continue checking others
+				}
+			}
+			
+			// No matching role found
+			return null;
+		} catch (Exception e) {
+			return null;
+		}
+	}
+
+	public ResponseDto getCurrentUserInfo() {
+		try {
+			// Get current user from the authentication facade
+			CurrentUserDto currentUser = authenticationFacade.getCurrentUser();
+			String userId = currentUser.getId();
 			
 			// Get user from Keycloak
 			UserRepresentation userRep = keycloak.realm(realm).users().get(userId).toRepresentation();
@@ -204,6 +247,10 @@ public class UserService {
 			userDTO.setOccupation(user.getOccupation());
 			userDTO.setGender(user.getGender());
 			userDTO.setDateOfBirth(user.getDateOfBirth());
+			
+			// Get user role
+			Role role = getUserRole(userId);
+			userDTO.setRole(role);
 			
 			return ResponseDto.success(userDTO);
 		} catch (Exception e) {
@@ -272,6 +319,10 @@ public class UserService {
 					}
 				}
 				
+				// Get user role
+				Role role = getUserRole(user.getId());
+				dto.setRole(role);
+				
 				userDTOs.add(dto);
 			}
 			
@@ -292,6 +343,7 @@ public class UserService {
 		dto.setOccupation(user.getOccupation());
 		dto.setGender(user.getGender());
 		dto.setDateOfBirth(user.getDateOfBirth());
+		dto.setRole(null);
 		return dto;
 	}
 	
@@ -302,6 +354,7 @@ public class UserService {
 		dto.setFullName((user.getFirstName() != null ? user.getFirstName() : "") + " " + 
 						(user.getLastName() != null ? user.getLastName() : ""));
 		dto.setEmail(user.getEmail());
+		dto.setRole(null);
 		
 		Map<String, List<String>> attributes = user.getAttributes();
 		if (attributes != null) {
@@ -342,6 +395,10 @@ public class UserService {
 			
 			// Convert to UserDTO
 			UserDTO userDTO = convertToUserDTO(userRep);
+			
+			// Get user role
+			Role role = getUserRole(userId);
+			userDTO.setRole(role);
 			
 			// Return success response with user data
 			return ResponseDto.success(userDTO);
@@ -467,6 +524,60 @@ public class UserService {
 		} catch (Exception e) {
 			e.printStackTrace();
 			return ResponseDto.error("Error deleting user: " + e.getMessage());
+		}
+	}
+
+	public ResponseDto assignRoleToUser(String userId, AssignRoleRequest request) {
+		try {
+			// Check if user exists
+			try {
+				UserRepresentation userRep = keycloak.realm(realm).users().get(userId).toRepresentation();
+			} catch (NotFoundException e) {
+				return ResponseDto.error(404, "Không tìm thấy người dùng");
+			}
+			
+			// Convert Role enum to role name
+			String roleName = request.getRole().name();
+			
+			// Find client ID first
+			String clientUUID = null;
+			List<ClientRepresentation> clients = keycloak.realm(realm).clients().findByClientId(clientId);
+			if (clients.isEmpty()) {
+				return ResponseDto.error("Không tìm thấy client: " + clientId);
+			}
+			clientUUID = clients.get(0).getId();
+			
+			// Get all current client roles for the user
+			List<RoleRepresentation> currentRoles = keycloak.realm(realm).users().get(userId)
+				.roles().clientLevel(clientUUID).listAll();
+			
+			// Remove all current roles if any exist
+			if (!currentRoles.isEmpty()) {
+				keycloak.realm(realm).users().get(userId)
+					.roles().clientLevel(clientUUID).remove(currentRoles);
+			}
+			
+			// Get role from client roles
+			RoleRepresentation role = null;
+			try {
+				role = keycloak.realm(realm).clients().get(clientUUID).roles().get(roleName).toRepresentation();
+			} catch (NotFoundException e) {
+				// Create role if not exists
+				RoleRepresentation newRole = new RoleRepresentation();
+				newRole.setName(roleName);
+				newRole.setDescription("Auto-generated role: " + roleName);
+				keycloak.realm(realm).clients().get(clientUUID).roles().create(newRole);
+				role = keycloak.realm(realm).clients().get(clientUUID).roles().get(roleName).toRepresentation();
+			}
+			
+			// Assign new role to user
+			keycloak.realm(realm).users().get(userId)
+				.roles().clientLevel(clientUUID).add(List.of(role));
+			
+			return ResponseDto.success("Gán vai trò " + roleName + " cho người dùng thành công");
+		} catch (Exception e) {
+			e.printStackTrace();
+			return ResponseDto.error("Lỗi khi gán vai trò: " + e.getMessage());
 		}
 	}
 }

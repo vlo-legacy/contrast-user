@@ -23,6 +23,9 @@ import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.oauth2.jwt.Jwt;
 
 import vn.f19.contrast.dto.ChangePasswordRequest;
 import vn.f19.contrast.dto.LoginRequest;
@@ -42,6 +45,8 @@ import vn.f19.contrast.dto.VerifyOtpRequest;
 import vn.f19.contrast.dto.VerifyOtpResponse;
 import vn.f19.contrast.entity.UserDevice;
 import vn.f19.contrast.repository.UserDeviceRepository;
+import vn.f19.contrast.service.IAuthenticationFacade;
+import vn.f19.contrast.dto.CurrentUserDto;
 
 @Service
 public class AuthServiceImpl implements AuthService {
@@ -77,6 +82,9 @@ public class AuthServiceImpl implements AuthService {
 
 	@Autowired
 	private UserDeviceRepository userDeviceRepository;
+
+	@Autowired
+	private IAuthenticationFacade authenticationFacade;
 
 	@Override
 	public ResponseDto login(LoginRequest request) {
@@ -175,22 +183,25 @@ public class AuthServiceImpl implements AuthService {
 	}
 
 	@Override
-	public ResponseDto logout(String refreshToken, String authHeader, String deviceId) {
+	public ResponseDto logout(String refreshToken, String deviceId) {
 		String logoutUrl = BASE_URL + "/realms/" + keycloakRealm + "/protocol/openid-connect/logout";
 
 		try {
+			// Get JWT token from authentication facade
+			Authentication authentication = authenticationFacade.getAuthentication();
+			String accessToken = null;
+			
+			if (authentication != null && authentication.getPrincipal() instanceof Jwt) {
+				Jwt jwt = (Jwt) authentication.getPrincipal();
+				accessToken = jwt.getTokenValue();
+			}
+
 			HttpHeaders headers = new HttpHeaders();
 			headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
 
 			MultiValueMap<String, String> map = new LinkedMultiValueMap<>();
 			map.add("client_id", CLIENT_ID);
 			map.add("client_secret", CLIENT_SECRET);
-
-			// Extract access token from Authorization header if present
-			String accessToken = null;
-			if (authHeader != null && authHeader.startsWith("Bearer ")) {
-				accessToken = authHeader.substring(7);
-			}
 
 			// Add tokens to the request
 			if (accessToken != null) {
@@ -355,8 +366,12 @@ public class AuthServiceImpl implements AuthService {
 	}
 
 	@Override
-	public ResponseDto changePassword(ChangePasswordRequest request, String authHeader) {
+	public ResponseDto changePassword(ChangePasswordRequest request) {
 		try {
+			// Get user ID from authentication facade
+			CurrentUserDto currentUser = authenticationFacade.getCurrentUser();
+			String userId = currentUser.getId();
+			
 			// Validate request
 			if (request.getNewPassword() == null || request.getNewPassword().isEmpty()) {
 				return ResponseDto.error("Mật khẩu mới không được để trống !");
@@ -366,23 +381,7 @@ public class AuthServiceImpl implements AuthService {
 				return ResponseDto.error("Mật khẩu mới và xác nhận mật khẩu không trùng khớp !");
 			}
 
-			if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-				return ResponseDto.error("Không có quyền !");
-			}
-
-			String token = authHeader.substring(7);
-
-			String userId = JwtUtil.extractUserId(token, keycloakRealm);
-			if (userId == null) {
-				return ResponseDto.error("Không có quyền !");
-			}
-
-			String username = JwtUtil.extractUsername(token);
-			if (username == null) {
-				return ResponseDto.error("Không có quyền !");
-			}
-
-			if (!validatePassword(username, request.getCurrentPassword())) {
+			if (!validatePassword(currentUser.getUsername(), request.getCurrentPassword())) {
 				return ResponseDto.error("Mật khẩu hiện tại không chính xác !");
 			}
 

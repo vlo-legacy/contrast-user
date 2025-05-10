@@ -7,6 +7,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import vn.f19.contrast.enums.Role;
 
 @Getter
 @Setter
@@ -37,4 +38,15 @@ public class UserDTO {
 	
 	@Schema(description = "Giới tính", example = "Nam")
 	private String gender;
+	
+	@Schema(description = "Vai trò của người dùng")
+	private Role role;
+
+	public Role getRole() {
+		return role;
+	}
+
+	public void setRole(Role role) {
+		this.role = role;
+	}
 }
