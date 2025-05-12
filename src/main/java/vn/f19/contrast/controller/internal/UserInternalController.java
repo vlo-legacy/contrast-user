@@ -12,6 +12,7 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import vn.f19.contrast.dto.ResponseDto;
@@ -34,6 +35,19 @@ public class UserInternalController {
     public ResponseEntity<ResponseDto> getAll(@PageableDefault Pageable pageable) {
         log.info("Get all user!");
         ResponseDto response = userService.getAll(pageable);
+        return response.getCode() == 200
+                ? ResponseEntity.ok(response)
+                : ResponseEntity.status(HttpStatus.valueOf(response.getCode())).body(response);
+    }
+
+    @GetMapping("/devices/{userId}")
+    @Operation(summary = "Thông tin devices của user",
+            description = "Lấy Thông tin devices của user")
+    @ApiResponse(responseCode = "200", description = "Lấy thành công",
+            content = @Content(schema = @Schema(implementation = ResponseDto.class)))
+    public ResponseEntity<ResponseDto> getDevices(@PathVariable String userId) {
+        log.info("Get devices of user!");
+        ResponseDto response = userService.getDevices(userId);
         return response.getCode() == 200
                 ? ResponseEntity.ok(response)
                 : ResponseEntity.status(HttpStatus.valueOf(response.getCode())).body(response);
