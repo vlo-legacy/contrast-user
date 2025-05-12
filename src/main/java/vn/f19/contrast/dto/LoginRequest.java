@@ -11,7 +11,7 @@ public class LoginRequest {
 	@Schema(description = "Mật khẩu", example = "Matkhau@123", required = true)
 	private String password;
 	
-	@Schema(description = "Ghi nhớ đăng nhập", example = "true")
+	@Schema(description = "Ghi nhớ đăng nhập", example = "false")
 	private boolean rememberMe;
 	
 	@Schema(description = "Token FCM cho thông báo đẩy", example = "fcm_token_example")

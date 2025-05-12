@@ -140,6 +140,7 @@ public class AuthServiceImpl implements AuthService {
 			
 			return ResponseDto.success(response);
 		} catch (Exception e) {
+			e.printStackTrace();
 			return ResponseDto.error("Sai tài khoản hoặc mật khẩu !");
 		}
 	}
