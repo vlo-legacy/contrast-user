@@ -4,11 +4,7 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="61cbe4cb-349f-4a5d-8d0f-8c2609c9deb1" name="Changes" comment="update role">
-      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/vn/f19/contrast/config/SecurityConfig.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/vn/f19/contrast/config/SecurityConfig.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/resources/application.yml" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/application.yml" afterDir="false" />
-    </list>
+    <list default="true" id="61cbe4cb-349f-4a5d-8d0f-8c2609c9deb1" name="Changes" comment="feat: user : get all&#10;with internal" />
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -54,8 +50,6 @@
   <component name="PropertiesComponent"><![CDATA[{
   "keyToString": {
     "ModuleVcsDetector.initialDetectionPerformed": "true",
-    "Notification.DisplayName-DoNotAsk-DatabaseConfigFileWatcher.found": "Database connection parameters found",
-    "Notification.DoNotAsk-DatabaseConfigFileWatcher.found": "true",
     "RequestMappingsPanelOrder0": "0",
     "RequestMappingsPanelOrder1": "1",
     "RequestMappingsPanelWidth0": "75",
@@ -76,6 +70,7 @@
 }]]></component>
   <component name="RecentsManager">
     <key name="CopyClassDialog.RECENTS_KEY">
+      <recent name="vn.f19.contrast.controller.internal" />
       <recent name="vn.f19.contrast.dto" />
       <recent name="vn.f19.contrast.config" />
     </key>
@@ -92,8 +87,8 @@
   <component name="SharedIndexes">
     <attachedChunks>
       <set>
-        <option value="bundled-jdk-9823dce3aa75-fbdcb00ec9e3-intellij.indexing.shared.core-IU-251.25410.129" />
-        <option value="bundled-js-predefined-d6986cc7102b-6a121458b545-JavaScript-IU-251.25410.129" />
+        <option value="bundled-jdk-9823dce3aa75-fbdcb00ec9e3-intellij.indexing.shared.core-IU-251.25410.109" />
+        <option value="bundled-js-predefined-d6986cc7102b-6a121458b545-JavaScript-IU-251.25410.109" />
       </set>
     </attachedChunks>
   </component>
@@ -104,25 +99,23 @@
       <option name="number" value="Default" />
       <option name="presentableId" value="Default" />
       <updated>1746861590202</updated>
-      <workItem from="1746861591375" duration="4402000" />
-      <workItem from="1747013593086" duration="206000" />
-      <workItem from="1747013866728" duration="3492000" />
+      <workItem from="1746861591375" duration="1663000" />
     </task>
-    <task id="LOCAL-00001" summary="update role">
+    <task id="LOCAL-00001" summary="feat: user : get all">
       <option name="closed" value="true" />
-      <created>1746863314318</created>
+      <created>1747036282980</created>
       <option name="number" value="00001" />
       <option name="presentableId" value="LOCAL-00001" />
       <option name="project" value="LOCAL" />
-      <updated>1746863314318</updated>
+      <updated>1747036282980</updated>
     </task>
-    <task id="LOCAL-00002" summary="update role">
+    <task id="LOCAL-00002" summary="feat: user : get all&#10;with internal">
       <option name="closed" value="true" />
-      <created>1746863528962</created>
+      <created>1747039521487</created>
       <option name="number" value="00002" />
       <option name="presentableId" value="LOCAL-00002" />
       <option name="project" value="LOCAL" />
-      <updated>1746863528962</updated>
+      <updated>1747039521487</updated>
     </task>
     <option name="localTasksCounter" value="3" />
     <servers />
@@ -131,7 +124,8 @@
     <option name="version" value="3" />
   </component>
   <component name="VcsManagerConfiguration">
-    <MESSAGE value="update role" />
-    <option name="LAST_COMMIT_MESSAGE" value="update role" />
+    <MESSAGE value="feat: user : get all" />
+    <MESSAGE value="feat: user : get all&#10;with internal" />
+    <option name="LAST_COMMIT_MESSAGE" value="feat: user : get all&#10;with internal" />
   </component>
 </project>

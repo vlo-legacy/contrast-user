@@ -1,595 +1,591 @@
 package vn.f19.contrast.service;
 
-import jakarta.persistence.Query;
 import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.core.Response;
-import org.keycloak.TokenVerifier;
 import org.keycloak.admin.client.CreatedResponseUtil;
 import org.keycloak.admin.client.Keycloak;
-import org.keycloak.representations.AccessToken;
-import org.keycloak.representations.idm.*;
+import org.keycloak.representations.idm.ClientRepresentation;
+import org.keycloak.representations.idm.CredentialRepresentation;
+import org.keycloak.representations.idm.RoleRepresentation;
+import org.keycloak.representations.idm.UserRepresentation;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
-import vn.f19.contrast.dto.PaginatedResponse;
-import vn.f19.contrast.dto.QueryUserDTO;
-import vn.f19.contrast.dto.ResponseDto;
-import vn.f19.contrast.dto.UpdateUserRequest;
-import vn.f19.contrast.dto.UserDTO;
+import vn.f19.contrast.dto.*;
+import vn.f19.contrast.entity.OtpEntity;
 import vn.f19.contrast.entity.UserAttribute;
 import vn.f19.contrast.entity.UserEntity;
+import vn.f19.contrast.enums.Role;
+import vn.f19.contrast.repository.OtpRepository;
 import vn.f19.contrast.repository.UserAttributeRepository;
 import vn.f19.contrast.repository.UserRepository;
-import vn.f19.contrast.dto.CreateUserRequest;
-import vn.f19.contrast.repository.OtpRepository;
-import vn.f19.contrast.entity.OtpEntity;
-import vn.f19.contrast.enums.Role;
-import vn.f19.contrast.dto.AssignRoleRequest;
-import vn.f19.contrast.dto.CurrentUserDto;
-import vn.f19.contrast.service.IAuthenticationFacade;
-import org.keycloak.representations.idm.ClientRepresentation;
 
 import java.time.LocalDate;
-import java.time.LocalDateTime;
-
 import java.util.*;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.stream.Collectors;
 
 @Service
 public class UserService {
 
-	@Autowired
-	private Keycloak keycloak;
-	@Value("${keycloak.realm}")
-	private String realm;
-	@Value("${keycloak.clientId}")
-	private String clientId;
+    @Autowired
+    private Keycloak keycloak;
+    @Value("${keycloak.realm}")
+    private String realm;
+    @Value("${keycloak.clientId}")
+    private String clientId;
 
-	@Autowired
-	private UserRepository userRepository;
-	
-	@Autowired
-	private UserAttributeRepository userAttributeRepository;
+    @Autowired
+    private UserRepository userRepository;
 
-	@Autowired
-	private jakarta.persistence.EntityManager entityManager;
+    @Autowired
+    private UserAttributeRepository userAttributeRepository;
 
-	@Autowired
-	private OtpRepository otpRepository;
+    @Autowired
+    private jakarta.persistence.EntityManager entityManager;
 
-	@Autowired
-	private IAuthenticationFacade authenticationFacade;
+    @Autowired
+    private OtpRepository otpRepository;
 
-	private String getFirstName(String fullName) {
-		String[] nameParts = fullName.split(" ");
-		String firstName = nameParts[0];
-		return firstName;
-	}
+    @Autowired
+    private IAuthenticationFacade authenticationFacade;
 
-	private String getLastName(String fullName) {
-		String lastName = fullName.replace(getFirstName(fullName), "");
-		return lastName;
-	}
+    private String getFirstName(String fullName) {
+        String[] nameParts = fullName.split(" ");
+        String firstName = nameParts[0];
+        return firstName;
+    }
 
-	public ResponseDto registerUser(CreateUserRequest request) {
-		try {
-			// Validate request
-			if (request.getPhoneNumber() == null || request.getPhoneNumber().isEmpty()) {
-				return ResponseDto.error("Số điện thoại không được để trống");
-			}
-			
-			if (request.getPassword() == null || request.getPassword().isEmpty()) {
-				return ResponseDto.error("Mật khẩu không được để trống");
-			}
-			
-			if (request.getFullName() == null || request.getFullName().isEmpty()) {
-				return ResponseDto.error("Họ tên không được để trống");
-			}
-			
-			// Verify OTP if provided
-			if (request.getOtpCode() != null && !request.getOtpCode().isEmpty()) {
-				Optional<OtpEntity> otpOptional = otpRepository.findByPhoneNumberAndOtpCodeAndUsedTrue(
-						request.getPhoneNumber(), 
-						request.getOtpCode()
-				);
-				
-				if (otpOptional.isEmpty()) {
-					return ResponseDto.error("Mã OTP không hợp lệ hoặc đã hết hạn");
-				}
-				
-				// Mark OTP as used
-				OtpEntity otp = otpOptional.get();
-				otp.setUsed(true);
-				otpRepository.save(otp);
-			}
-			
-			// Check if user exists with this phone number
-			List<UserRepresentation> existingUsers = keycloak.realm(realm).users().searchByAttributes("phone:" + request.getPhoneNumber());
-			if (!existingUsers.isEmpty()) {
-				return ResponseDto.error("Số điện thoại đã được đăng ký");
-			}
-			
-			// Create user
-			CredentialRepresentation credential = new CredentialRepresentation();
-			credential.setType(CredentialRepresentation.PASSWORD);
-			credential.setValue(request.getPassword());
-			credential.setTemporary(false);
-			
-			UserRepresentation user = new UserRepresentation();
-			// Use phone number as username for simplicity
-			user.setUsername(request.getPhoneNumber());
-			user.setFirstName(getFirstName(request.getFullName()));
-			user.setLastName(getLastName(request.getFullName()));
-			user.setEnabled(true);
-			user.setCredentials(List.of(credential));
-			
-			// Set attributes
-			Map<String, List<String>> attributes = new HashMap<>();
-			attributes.put("phone", List.of(request.getPhoneNumber()));
-			attributes.put("dateOfBirth", request.getDateOfBirth() != null ? 
-                List.of(request.getDateOfBirth().toString()) : List.of(""));
-			attributes.put("gender", request.getGender() != null ? List.of(request.getGender()) : List.of(""));
-			attributes.put("occupation", request.getOccupation() != null ? List.of(request.getOccupation()) : List.of(""));
-			user.setAttributes(attributes);
-			
-			// Create user in Keycloak
-			Response response = keycloak.realm(realm).users().create(user);
-			if (response.getStatus() >= 200 && response.getStatus() < 300) {
-				String userId = CreatedResponseUtil.getCreatedId(response);
-				
-				// Add user to default group if needed
-				// GroupRepresentation defaultGroup = keycloak.realm(realm).groups().groups("name", "Users", 0, 1).get(0);
-				// keycloak.realm(realm).users().get(userId).joinGroup(defaultGroup.getId());
-				
-				return ResponseDto.success("Đăng ký thành công!");
-			} else {
-				return ResponseDto.error("Lỗi đăng ký: " + response.getStatusInfo().getReasonPhrase());
-			}
-		} catch (Exception e) {
-			e.printStackTrace();
-			return ResponseDto.error("Lỗi: " + e.getMessage());
-		}
-	}
+    private String getLastName(String fullName) {
+        String lastName = fullName.replace(getFirstName(fullName), "");
+        return lastName;
+    }
 
-	/**
-	 * Get the user's role from Keycloak client roles
-	 * 
-	 * @param userId The user ID
-	 * @return The Role enum value or null if no matching role found
-	 */
-	private Role getUserRole(String userId) {
-		try {
-			// Find client ID first
-			String clientUUID = null;
-			List<ClientRepresentation> clients = keycloak.realm(realm).clients().findByClientId(clientId);
-			if (clients.isEmpty()) {
-				return null;
-			}
-			clientUUID = clients.get(0).getId();
-			
-			// Get client roles for the user
-			List<RoleRepresentation> roles = keycloak.realm(realm).users().get(userId)
-				.roles().clientLevel(clientUUID).listAll();
-			
-			// Find a matching role name in our Role enum
-			for (RoleRepresentation role : roles) {
-				try {
-					return Role.valueOf(role.getName());
-				} catch (IllegalArgumentException e) {
-					// Role name doesn't match any in our enum, continue checking others
-				}
-			}
-			
-			// No matching role found
-			return null;
-		} catch (Exception e) {
-			return null;
-		}
-	}
+    public ResponseDto registerUser(CreateUserRequest request) {
+        try {
+            // Validate request
+            if (request.getPhoneNumber() == null || request.getPhoneNumber().isEmpty()) {
+                return ResponseDto.error("Số điện thoại không được để trống");
+            }
 
-	public ResponseDto getCurrentUserInfo() {
-		try {
-			// Get current user from the authentication facade
-			CurrentUserDto currentUser = authenticationFacade.getCurrentUser();
-			String userId = currentUser.getId();
-			
-			// Get user from Keycloak
-			UserRepresentation userRep = keycloak.realm(realm).users().get(userId).toRepresentation();
-			
-			// Get user from our database
-			Optional<UserEntity> userOpt = userRepository.findById(userId);
-			if (userOpt.isEmpty()) {
-				// Create user entity if it doesn't exist yet
-				UserEntity user = new UserEntity();
-				user.setId(userId);
-				user.setUserName(userRep.getUsername());
-				user.setFirstName(userRep.getFirstName());
-				user.setLastName(userRep.getLastName());
-				user.setEmail(userRep.getEmail());
-				user.setEnabled(userRep.isEnabled());
-				user.setEmailVerified(userRep.isEmailVerified());
-				user.setCreatedTimestamp(userRep.getCreatedTimestamp());
-				
-				// Get attributes
-				Map<String, List<String>> attributes = userRep.getAttributes();
-				if (attributes != null) {
-					if (attributes.containsKey("phone")) {
-						user.setPhoneNumber(attributes.get("phone").get(0));
-					}
-					if (attributes.containsKey("occupation")) {
-						user.setOccupation(attributes.get("occupation").get(0));
-					}
-					if (attributes.containsKey("gender")) {
-						user.setGender(attributes.get("gender").get(0));
-					}
-					if (attributes.containsKey("dateOfBirth") && attributes.get("dateOfBirth").get(0) != null && !attributes.get("dateOfBirth").get(0).isEmpty()) {
-						user.setDateOfBirth(LocalDate.parse(attributes.get("dateOfBirth").get(0)));
-					}
-				}
-				
-				userRepository.save(user);
-				userOpt = Optional.of(user);
-			}
-			
-			UserEntity user = userOpt.get();
-			UserDTO userDTO = new UserDTO();
-			userDTO.setId(user.getId());
-			userDTO.setUserName(user.getUserName());
-			userDTO.setFullName(user.getFullName());
-			userDTO.setEmail(user.getEmail());
-			userDTO.setPhoneNumber(user.getPhoneNumber());
-			userDTO.setOccupation(user.getOccupation());
-			userDTO.setGender(user.getGender());
-			userDTO.setDateOfBirth(user.getDateOfBirth());
-			
-			// Get user role
-			Role role = getUserRole(userId);
-			userDTO.setRole(role);
-			
-			return ResponseDto.success(userDTO);
-		} catch (Exception e) {
-			e.printStackTrace();
-			return ResponseDto.error("Lỗi: " + e.getMessage());
-		}
-	}
+            if (request.getPassword() == null || request.getPassword().isEmpty()) {
+                return ResponseDto.error("Mật khẩu không được để trống");
+            }
 
-	public PaginatedResponse<UserDTO> queryUsers(QueryUserDTO queryDTO) {
-		try {
-			// Set default values for pagination if not provided
-			int page = queryDTO.getPage();
-			int size = queryDTO.getSize();
-			
-			Pageable pageable = PageRequest.of(page, size);
-			
-			// Convert dateOfBirth to string format if present
-			String dateOfBirthStr = null;
-			if (queryDTO.getDateOfBirth() != null) {
-				dateOfBirthStr = queryDTO.getDateOfBirth().toString();
-			}
-			
-			// Use the join-based query that directly joins UserEntity with UserAttribute
-			Page<UserEntity> userPage = userRepository.findByAllCriteria(
-					queryDTO.getUserName(),
-					queryDTO.getFullName(),
-					queryDTO.getEmail(),
-					queryDTO.getPhoneNumber(),
-					queryDTO.getGender(),
-					queryDTO.getOccupation(),
-					dateOfBirthStr,
-					pageable);
-			
-			// Convert entities to DTOs
-			List<UserDTO> userDTOs = new ArrayList<>();
-			for (UserEntity user : userPage.getContent()) {
-				UserDTO dto = convertEntityToDTO(user);
-				
-				// Fetch additional attributes
-				List<UserAttribute> attributes = userAttributeRepository.findByUserId(user.getId());
-				Map<String, String> attributeMap = new HashMap<>();
-				
-				// Put all attributes in a map for easier access
-				for (UserAttribute attr : attributes) {
-					attributeMap.put(attr.getName(), attr.getValue());
-				}
-				
-				// Set values from attributes if they exist
-				if (attributeMap.containsKey("phone")) {
-					dto.setPhoneNumber(attributeMap.get("phone"));
-				}
-				
-				if (attributeMap.containsKey("occupation")) {
-					dto.setOccupation(attributeMap.get("occupation"));
-				}
-				
-				if (attributeMap.containsKey("gender")) {
-					dto.setGender(attributeMap.get("gender"));
-				}
-				
-				if (attributeMap.containsKey("dateOfBirth") && !attributeMap.get("dateOfBirth").isEmpty()) {
-					try {
-						dto.setDateOfBirth(LocalDate.parse(attributeMap.get("dateOfBirth")));
-					} catch (Exception e) {
-						// Skip if date is invalid
-					}
-				}
-				
-				// Get user role
-				Role role = getUserRole(user.getId());
-				dto.setRole(role);
-				
-				userDTOs.add(dto);
-			}
-			
-			return new PaginatedResponse<>(userDTOs, (int) userPage.getTotalElements(), page, size);
-		} catch (Exception e) {
-			e.printStackTrace();
-			return PaginatedResponse.error("Error querying users: " + e.getMessage());
-		}
-	}
-	
-	private UserDTO convertEntityToDTO(UserEntity user) {
-		UserDTO dto = new UserDTO();
-		dto.setId(user.getId());
-		dto.setUserName(user.getUserName());
-		dto.setEmail(user.getEmail());
-		dto.setFullName(user.getFullName());
-		dto.setPhoneNumber(user.getPhoneNumber());
-		dto.setOccupation(user.getOccupation());
-		dto.setGender(user.getGender());
-		dto.setDateOfBirth(user.getDateOfBirth());
-		dto.setRole(null);
-		return dto;
-	}
-	
-	private UserDTO convertToUserDTO(UserRepresentation user) {
-		UserDTO dto = new UserDTO();
-		dto.setId(user.getId());
-		dto.setUserName(user.getUsername());
-		dto.setFullName((user.getFirstName() != null ? user.getFirstName() : "") + " " + 
-						(user.getLastName() != null ? user.getLastName() : ""));
-		dto.setEmail(user.getEmail());
-		dto.setRole(null);
-		
-		Map<String, List<String>> attributes = user.getAttributes();
-		if (attributes != null) {
-			if (attributes.containsKey("phone")) {
-				dto.setPhoneNumber(attributes.get("phone").get(0));
-			}
-			if (attributes.containsKey("occupation")) {
-				dto.setOccupation(attributes.get("occupation").get(0));
-			}
-			if (attributes.containsKey("gender")) {
-				dto.setGender(attributes.get("gender").get(0));
-			}
-			if (attributes.containsKey("dateOfBirth") && !attributes.get("dateOfBirth").get(0).isEmpty()) {
-				try {
-					dto.setDateOfBirth(LocalDate.parse(attributes.get("dateOfBirth").get(0)));
-				} catch (Exception e) {
-					// Skip if date is invalid
-				}
-			}
-		}
-		
-		return dto;
-	}
+            if (request.getFullName() == null || request.getFullName().isEmpty()) {
+                return ResponseDto.error("Họ tên không được để trống");
+            }
 
-	/**
-	 * Retrieves a user by their ID from Keycloak
-	 * 
-	 * @param userId The ID of the user to retrieve
-	 * @return ResponseDto containing user information or error message
-	 */
-	public ResponseDto getUserById(String userId) {
-		try {
-			// Get user from Keycloak
-			UserRepresentation userRep = keycloak.realm(realm).users().get(userId).toRepresentation();
-			if (userRep == null) {
-				return ResponseDto.error(404, "User not found");
-			}
-			
-			// Convert to UserDTO
-			UserDTO userDTO = convertToUserDTO(userRep);
-			
-			// Get user role
-			Role role = getUserRole(userId);
-			userDTO.setRole(role);
-			
-			// Return success response with user data
-			return ResponseDto.success(userDTO);
-		} catch (NotFoundException e) {
-			return ResponseDto.error(404, "User not found");
-		} catch (Exception e) {
-			e.printStackTrace();
-			return ResponseDto.error("Error retrieving user: " + e.getMessage());
-		}
-	}
-	
-	/**
-	 * Updates a user's information in Keycloak
-	 * 
-	 * @param userId The ID of the user to update
-	 * @param request The update request containing the new user information
-	 * @return ResponseDto indicating success or failure
-	 */
-	public ResponseDto updateUser(String userId, UpdateUserRequest request) {
-		try {
-			// Check if user exists
-			try {
-				keycloak.realm(realm).users().get(userId).toRepresentation();
-			} catch (NotFoundException e) {
-				return ResponseDto.error(404, "User not found");
-			}
-			
-			// Create UserRepresentation for update
-			UserRepresentation userRep = new UserRepresentation();
-			
-			// Set basic user information if provided
-			if (request.getEmail() != null) {
-				userRep.setEmail(request.getEmail());
-			}
-			
-			if (request.getFullName() != null) {
-				userRep.setFirstName(getFirstName(request.getFullName()));
-				userRep.setLastName(getLastName(request.getFullName()));
-			}
-			
-			// Update attributes
-			Map<String, List<String>> attributes = new HashMap<>();
-			
-			if (request.getPhoneNumber() != null) {
-				attributes.put("phone", Collections.singletonList(request.getPhoneNumber()));
-			}
-			
-			if (request.getGender() != null) {
-				attributes.put("gender", Collections.singletonList(request.getGender()));
-			}
-			
-			if (request.getOccupation() != null) {
-				attributes.put("occupation", Collections.singletonList(request.getOccupation()));
-			}
-			
-			if (request.getDateOfBirth() != null) {
-				attributes.put("dateOfBirth", Collections.singletonList(request.getDateOfBirth().toString()));
-			}
-			
-			// Only set attributes if there are updates
-			if (!attributes.isEmpty()) {
-				// Get existing attributes to preserve those not being updated
-				UserRepresentation existingUser = keycloak.realm(realm).users().get(userId).toRepresentation();
-				Map<String, List<String>> existingAttributes = existingUser.getAttributes();
-				
-				// If existing attributes exist, preserve those not being updated
-				if (existingAttributes != null) {
-					for (Map.Entry<String, List<String>> entry : existingAttributes.entrySet()) {
-						if (!attributes.containsKey(entry.getKey())) {
-							attributes.put(entry.getKey(), entry.getValue());
-						}
-					}
-				}
-				
-				userRep.setAttributes(attributes);
-			}
-			
-			// Update user in Keycloak
-			keycloak.realm(realm).users().get(userId).update(userRep);
-			
-			// If password is provided, update it
-			if (request.getPassword() != null && !request.getPassword().isEmpty()) {
-				CredentialRepresentation credential = new CredentialRepresentation();
-				credential.setType(CredentialRepresentation.PASSWORD);
-				credential.setValue(request.getPassword());
-				credential.setTemporary(false);
-				
-				keycloak.realm(realm).users().get(userId).resetPassword(credential);
-			}
-			
-			// If role is provided, update it
-			if (request.getRole() != null) {
-				AssignRoleRequest roleRequest = new AssignRoleRequest(request.getRole());
-				ResponseDto roleResponse = assignRoleToUser(userId, roleRequest);
-				
-				if (roleResponse.getCode() != 200) {
-					// If role assignment fails, still continue with user update but return warning
-					return ResponseDto.warning(
-						"User updated successfully but role assignment failed: " + roleResponse.getMsg());
-				}
-			}
-			
-			return ResponseDto.success("User updated successfully");
-		} catch (Exception e) {
-			e.printStackTrace();
-			return ResponseDto.error("Error updating user: " + e.getMessage());
-		}
-	}
-	
-	/**
-	 * Deletes a user from Keycloak
-	 * 
-	 * @param userId The ID of the user to delete
-	 * @return ResponseDto indicating success or failure
-	 */
-	public ResponseDto deleteUser(String userId) {
-		try {
-			// Check if user exists
-			try {
-				keycloak.realm(realm).users().get(userId).toRepresentation();
-			} catch (NotFoundException e) {
-				return ResponseDto.error(404, "User not found");
-			}
-			
-			// Delete user from Keycloak
-			Response response = keycloak.realm(realm).users().delete(userId);
-			
-			if (response.getStatus() >= 200 && response.getStatus() < 300) {
-				return ResponseDto.success("User deleted successfully");
-			} else {
-				return ResponseDto.error("Failed to delete user: " + response.getStatusInfo().getReasonPhrase());
-			}
-		} catch (NotFoundException e) {
-			return ResponseDto.error(404, "User not found");
-		} catch (Exception e) {
-			e.printStackTrace();
-			return ResponseDto.error("Error deleting user: " + e.getMessage());
-		}
-	}
+            // Verify OTP if provided
+            if (request.getOtpCode() != null && !request.getOtpCode().isEmpty()) {
+                Optional<OtpEntity> otpOptional = otpRepository.findByPhoneNumberAndOtpCodeAndUsedTrue(
+                        request.getPhoneNumber(),
+                        request.getOtpCode()
+                );
 
-	public ResponseDto assignRoleToUser(String userId, AssignRoleRequest request) {
-		try {
-			// Check if user exists
-			try {
-				UserRepresentation userRep = keycloak.realm(realm).users().get(userId).toRepresentation();
-			} catch (NotFoundException e) {
-				return ResponseDto.error(404, "Không tìm thấy người dùng");
-			}
-			
-			// Convert Role enum to role name
-			String roleName = request.getRole().name();
-			
-			// Find client ID first
-			String clientUUID = null;
-			List<ClientRepresentation> clients = keycloak.realm(realm).clients().findByClientId(clientId);
-			if (clients.isEmpty()) {
-				return ResponseDto.error("Không tìm thấy client: " + clientId);
-			}
-			clientUUID = clients.get(0).getId();
-			
-			// Get all current client roles for the user
-			List<RoleRepresentation> currentRoles = keycloak.realm(realm).users().get(userId)
-				.roles().clientLevel(clientUUID).listAll();
-			
-			// Remove all current roles if any exist
-			if (!currentRoles.isEmpty()) {
-				keycloak.realm(realm).users().get(userId)
-					.roles().clientLevel(clientUUID).remove(currentRoles);
-			}
-			
-			// Get role from client roles
-			RoleRepresentation role = null;
-			try {
-				role = keycloak.realm(realm).clients().get(clientUUID).roles().get(roleName).toRepresentation();
-			} catch (NotFoundException e) {
-				// Create role if not exists
-				RoleRepresentation newRole = new RoleRepresentation();
-				newRole.setName(roleName);
-				newRole.setDescription("Auto-generated role: " + roleName);
-				keycloak.realm(realm).clients().get(clientUUID).roles().create(newRole);
-				role = keycloak.realm(realm).clients().get(clientUUID).roles().get(roleName).toRepresentation();
-			}
-			
-			// Assign new role to user
-			keycloak.realm(realm).users().get(userId)
-				.roles().clientLevel(clientUUID).add(List.of(role));
-			
-			return ResponseDto.success("Gán vai trò " + roleName + " cho người dùng thành công");
-		} catch (Exception e) {
-			e.printStackTrace();
-			return ResponseDto.error("Lỗi khi gán vai trò: " + e.getMessage());
-		}
-	}
+                if (otpOptional.isEmpty()) {
+                    return ResponseDto.error("Mã OTP không hợp lệ hoặc đã hết hạn");
+                }
+
+                // Mark OTP as used
+                OtpEntity otp = otpOptional.get();
+                otp.setUsed(true);
+                otpRepository.save(otp);
+            }
+
+            // Check if user exists with this phone number
+            List<UserRepresentation> existingUsers = keycloak.realm(realm).users().searchByAttributes("phone:" + request.getPhoneNumber());
+            if (!existingUsers.isEmpty()) {
+                return ResponseDto.error("Số điện thoại đã được đăng ký");
+            }
+
+            // Create user
+            CredentialRepresentation credential = new CredentialRepresentation();
+            credential.setType(CredentialRepresentation.PASSWORD);
+            credential.setValue(request.getPassword());
+            credential.setTemporary(false);
+
+            UserRepresentation user = new UserRepresentation();
+            // Use phone number as username for simplicity
+            user.setUsername(request.getPhoneNumber());
+            user.setFirstName(getFirstName(request.getFullName()));
+            user.setLastName(getLastName(request.getFullName()));
+            user.setEnabled(true);
+            user.setCredentials(List.of(credential));
+
+            // Set attributes
+            Map<String, List<String>> attributes = new HashMap<>();
+            attributes.put("phone", List.of(request.getPhoneNumber()));
+            attributes.put("dateOfBirth", request.getDateOfBirth() != null ?
+                    List.of(request.getDateOfBirth().toString()) : List.of(""));
+            attributes.put("gender", request.getGender() != null ? List.of(request.getGender()) : List.of(""));
+            attributes.put("occupation", request.getOccupation() != null ? List.of(request.getOccupation()) : List.of(""));
+            user.setAttributes(attributes);
+
+            // Create user in Keycloak
+            Response response = keycloak.realm(realm).users().create(user);
+            if (response.getStatus() >= 200 && response.getStatus() < 300) {
+                String userId = CreatedResponseUtil.getCreatedId(response);
+
+                // Add user to default group if needed
+                // GroupRepresentation defaultGroup = keycloak.realm(realm).groups().groups("name", "Users", 0, 1).get(0);
+                // keycloak.realm(realm).users().get(userId).joinGroup(defaultGroup.getId());
+
+                return ResponseDto.success("Đăng ký thành công!");
+            } else {
+                return ResponseDto.error("Lỗi đăng ký: " + response.getStatusInfo().getReasonPhrase());
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseDto.error("Lỗi: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Get the user's role from Keycloak client roles
+     *
+     * @param userId The user ID
+     * @return The Role enum value or null if no matching role found
+     */
+    private Role getUserRole(String userId) {
+        try {
+            // Find client ID first
+            String clientUUID = null;
+            List<ClientRepresentation> clients = keycloak.realm(realm).clients().findByClientId(clientId);
+            if (clients.isEmpty()) {
+                return null;
+            }
+            clientUUID = clients.get(0).getId();
+
+            // Get client roles for the user
+            List<RoleRepresentation> roles = keycloak.realm(realm).users().get(userId)
+                    .roles().clientLevel(clientUUID).listAll();
+
+            // Find a matching role name in our Role enum
+            for (RoleRepresentation role : roles) {
+                try {
+                    return Role.valueOf(role.getName());
+                } catch (IllegalArgumentException e) {
+                    // Role name doesn't match any in our enum, continue checking others
+                }
+            }
+
+            // No matching role found
+            return null;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    public ResponseDto getCurrentUserInfo() {
+        try {
+            // Get current user from the authentication facade
+            CurrentUserDto currentUser = authenticationFacade.getCurrentUser();
+            String userId = currentUser.getId();
+
+            // Get user from Keycloak
+            UserRepresentation userRep = keycloak.realm(realm).users().get(userId).toRepresentation();
+
+            // Get user from our database
+            Optional<UserEntity> userOpt = userRepository.findById(userId);
+            if (userOpt.isEmpty()) {
+                // Create user entity if it doesn't exist yet
+                UserEntity user = new UserEntity();
+                user.setId(userId);
+                user.setUserName(userRep.getUsername());
+                user.setFirstName(userRep.getFirstName());
+                user.setLastName(userRep.getLastName());
+                user.setEmail(userRep.getEmail());
+                user.setEnabled(userRep.isEnabled());
+                user.setEmailVerified(userRep.isEmailVerified());
+                user.setCreatedTimestamp(userRep.getCreatedTimestamp());
+
+                // Get attributes
+                Map<String, List<String>> attributes = userRep.getAttributes();
+                if (attributes != null) {
+                    if (attributes.containsKey("phone")) {
+                        user.setPhoneNumber(attributes.get("phone").get(0));
+                    }
+                    if (attributes.containsKey("occupation")) {
+                        user.setOccupation(attributes.get("occupation").get(0));
+                    }
+                    if (attributes.containsKey("gender")) {
+                        user.setGender(attributes.get("gender").get(0));
+                    }
+                    if (attributes.containsKey("dateOfBirth") && attributes.get("dateOfBirth").get(0) != null && !attributes.get("dateOfBirth").get(0).isEmpty()) {
+                        user.setDateOfBirth(LocalDate.parse(attributes.get("dateOfBirth").get(0)));
+                    }
+                }
+
+                userRepository.save(user);
+                userOpt = Optional.of(user);
+            }
+
+            UserEntity user = userOpt.get();
+            UserDTO userDTO = new UserDTO();
+            userDTO.setId(user.getId());
+            userDTO.setUserName(user.getUserName());
+            userDTO.setFullName(user.getFullName());
+            userDTO.setEmail(user.getEmail());
+            userDTO.setPhoneNumber(user.getPhoneNumber());
+            userDTO.setOccupation(user.getOccupation());
+            userDTO.setGender(user.getGender());
+            userDTO.setDateOfBirth(user.getDateOfBirth());
+
+            // Get user role
+            Role role = getUserRole(userId);
+            userDTO.setRole(role);
+
+            return ResponseDto.success(userDTO);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseDto.error("Lỗi: " + e.getMessage());
+        }
+    }
+
+    public PaginatedResponse<UserDTO> queryUsers(QueryUserDTO queryDTO) {
+        try {
+            // Set default values for pagination if not provided
+            int page = queryDTO.getPage();
+            int size = queryDTO.getSize();
+
+            Pageable pageable = PageRequest.of(page, size);
+
+            // Convert dateOfBirth to string format if present
+            String dateOfBirthStr = null;
+            if (queryDTO.getDateOfBirth() != null) {
+                dateOfBirthStr = queryDTO.getDateOfBirth().toString();
+            }
+
+            // Use the join-based query that directly joins UserEntity with UserAttribute
+            Page<UserEntity> userPage = userRepository.findByAllCriteria(
+                    queryDTO.getUserName(),
+                    queryDTO.getFullName(),
+                    queryDTO.getEmail(),
+                    queryDTO.getPhoneNumber(),
+                    queryDTO.getGender(),
+                    queryDTO.getOccupation(),
+                    dateOfBirthStr,
+                    pageable);
+
+            // Convert entities to DTOs
+            List<UserDTO> userDTOs = new ArrayList<>();
+            for (UserEntity user : userPage.getContent()) {
+                UserDTO dto = convertEntityToDTO(user);
+
+                // Fetch additional attributes
+                List<UserAttribute> attributes = userAttributeRepository.findByUserId(user.getId());
+                Map<String, String> attributeMap = new HashMap<>();
+
+                // Put all attributes in a map for easier access
+                for (UserAttribute attr : attributes) {
+                    attributeMap.put(attr.getName(), attr.getValue());
+                }
+
+                // Set values from attributes if they exist
+                if (attributeMap.containsKey("phone")) {
+                    dto.setPhoneNumber(attributeMap.get("phone"));
+                }
+
+                if (attributeMap.containsKey("occupation")) {
+                    dto.setOccupation(attributeMap.get("occupation"));
+                }
+
+                if (attributeMap.containsKey("gender")) {
+                    dto.setGender(attributeMap.get("gender"));
+                }
+
+                if (attributeMap.containsKey("dateOfBirth") && !attributeMap.get("dateOfBirth").isEmpty()) {
+                    try {
+                        dto.setDateOfBirth(LocalDate.parse(attributeMap.get("dateOfBirth")));
+                    } catch (Exception e) {
+                        // Skip if date is invalid
+                    }
+                }
+
+                // Get user role
+                Role role = getUserRole(user.getId());
+                dto.setRole(role);
+
+                userDTOs.add(dto);
+            }
+
+            return new PaginatedResponse<>(userDTOs, (int) userPage.getTotalElements(), page, size);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return PaginatedResponse.error("Error querying users: " + e.getMessage());
+        }
+    }
+
+    private UserDTO convertEntityToDTO(UserEntity user) {
+        UserDTO dto = new UserDTO();
+        dto.setId(user.getId());
+        dto.setUserName(user.getUserName());
+        dto.setEmail(user.getEmail());
+        dto.setFullName(user.getFullName());
+        dto.setPhoneNumber(user.getPhoneNumber());
+        dto.setOccupation(user.getOccupation());
+        dto.setGender(user.getGender());
+        dto.setDateOfBirth(user.getDateOfBirth());
+        dto.setRole(null);
+        return dto;
+    }
+
+    private UserDTO convertToUserDTO(UserRepresentation user) {
+        UserDTO dto = new UserDTO();
+        dto.setId(user.getId());
+        dto.setUserName(user.getUsername());
+        dto.setFullName((user.getFirstName() != null ? user.getFirstName() : "") + " " +
+                (user.getLastName() != null ? user.getLastName() : ""));
+        dto.setEmail(user.getEmail());
+        dto.setRole(null);
+
+        Map<String, List<String>> attributes = user.getAttributes();
+        if (attributes != null) {
+            if (attributes.containsKey("phone")) {
+                dto.setPhoneNumber(attributes.get("phone").get(0));
+            }
+            if (attributes.containsKey("occupation")) {
+                dto.setOccupation(attributes.get("occupation").get(0));
+            }
+            if (attributes.containsKey("gender")) {
+                dto.setGender(attributes.get("gender").get(0));
+            }
+            if (attributes.containsKey("dateOfBirth") && !attributes.get("dateOfBirth").get(0).isEmpty()) {
+                try {
+                    dto.setDateOfBirth(LocalDate.parse(attributes.get("dateOfBirth").get(0)));
+                } catch (Exception e) {
+                    // Skip if date is invalid
+                }
+            }
+        }
+
+        return dto;
+    }
+
+    /**
+     * Retrieves a user by their ID from Keycloak
+     *
+     * @param userId The ID of the user to retrieve
+     * @return ResponseDto containing user information or error message
+     */
+    public ResponseDto getUserById(String userId) {
+        try {
+            // Get user from Keycloak
+            UserRepresentation userRep = keycloak.realm(realm).users().get(userId).toRepresentation();
+            if (userRep == null) {
+                return ResponseDto.error(404, "User not found");
+            }
+
+            // Convert to UserDTO
+            UserDTO userDTO = convertToUserDTO(userRep);
+
+            // Get user role
+            Role role = getUserRole(userId);
+            userDTO.setRole(role);
+
+            // Return success response with user data
+            return ResponseDto.success(userDTO);
+        } catch (NotFoundException e) {
+            return ResponseDto.error(404, "User not found");
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseDto.error("Error retrieving user: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Updates a user's information in Keycloak
+     *
+     * @param userId  The ID of the user to update
+     * @param request The update request containing the new user information
+     * @return ResponseDto indicating success or failure
+     */
+    public ResponseDto updateUser(String userId, UpdateUserRequest request) {
+        try {
+            // Check if user exists
+            try {
+                keycloak.realm(realm).users().get(userId).toRepresentation();
+            } catch (NotFoundException e) {
+                return ResponseDto.error(404, "User not found");
+            }
+
+            // Create UserRepresentation for update
+            UserRepresentation userRep = new UserRepresentation();
+
+            // Set basic user information if provided
+            if (request.getEmail() != null) {
+                userRep.setEmail(request.getEmail());
+            }
+
+            if (request.getFullName() != null) {
+                userRep.setFirstName(getFirstName(request.getFullName()));
+                userRep.setLastName(getLastName(request.getFullName()));
+            }
+
+            // Update attributes
+            Map<String, List<String>> attributes = new HashMap<>();
+
+            if (request.getPhoneNumber() != null) {
+                attributes.put("phone", Collections.singletonList(request.getPhoneNumber()));
+            }
+
+            if (request.getGender() != null) {
+                attributes.put("gender", Collections.singletonList(request.getGender()));
+            }
+
+            if (request.getOccupation() != null) {
+                attributes.put("occupation", Collections.singletonList(request.getOccupation()));
+            }
+
+            if (request.getDateOfBirth() != null) {
+                attributes.put("dateOfBirth", Collections.singletonList(request.getDateOfBirth().toString()));
+            }
+
+            // Only set attributes if there are updates
+            if (!attributes.isEmpty()) {
+                // Get existing attributes to preserve those not being updated
+                UserRepresentation existingUser = keycloak.realm(realm).users().get(userId).toRepresentation();
+                Map<String, List<String>> existingAttributes = existingUser.getAttributes();
+
+                // If existing attributes exist, preserve those not being updated
+                if (existingAttributes != null) {
+                    for (Map.Entry<String, List<String>> entry : existingAttributes.entrySet()) {
+                        if (!attributes.containsKey(entry.getKey())) {
+                            attributes.put(entry.getKey(), entry.getValue());
+                        }
+                    }
+                }
+
+                userRep.setAttributes(attributes);
+            }
+
+            // Update user in Keycloak
+            keycloak.realm(realm).users().get(userId).update(userRep);
+
+            // If password is provided, update it
+            if (request.getPassword() != null && !request.getPassword().isEmpty()) {
+                CredentialRepresentation credential = new CredentialRepresentation();
+                credential.setType(CredentialRepresentation.PASSWORD);
+                credential.setValue(request.getPassword());
+                credential.setTemporary(false);
+
+                keycloak.realm(realm).users().get(userId).resetPassword(credential);
+            }
+
+            // If role is provided, update it
+            if (request.getRole() != null) {
+                AssignRoleRequest roleRequest = new AssignRoleRequest(request.getRole());
+                ResponseDto roleResponse = assignRoleToUser(userId, roleRequest);
+
+                if (roleResponse.getCode() != 200) {
+                    // If role assignment fails, still continue with user update but return warning
+                    return ResponseDto.warning(
+                            "User updated successfully but role assignment failed: " + roleResponse.getMsg());
+                }
+            }
+
+            return ResponseDto.success("User updated successfully");
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseDto.error("Error updating user: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Deletes a user from Keycloak
+     *
+     * @param userId The ID of the user to delete
+     * @return ResponseDto indicating success or failure
+     */
+    public ResponseDto deleteUser(String userId) {
+        try {
+            // Check if user exists
+            try {
+                keycloak.realm(realm).users().get(userId).toRepresentation();
+            } catch (NotFoundException e) {
+                return ResponseDto.error(404, "User not found");
+            }
+
+            // Delete user from Keycloak
+            Response response = keycloak.realm(realm).users().delete(userId);
+
+            if (response.getStatus() >= 200 && response.getStatus() < 300) {
+                return ResponseDto.success("User deleted successfully");
+            } else {
+                return ResponseDto.error("Failed to delete user: " + response.getStatusInfo().getReasonPhrase());
+            }
+        } catch (NotFoundException e) {
+            return ResponseDto.error(404, "User not found");
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseDto.error("Error deleting user: " + e.getMessage());
+        }
+    }
+
+    public ResponseDto assignRoleToUser(String userId, AssignRoleRequest request) {
+        try {
+            // Check if user exists
+            try {
+                UserRepresentation userRep = keycloak.realm(realm).users().get(userId).toRepresentation();
+            } catch (NotFoundException e) {
+                return ResponseDto.error(404, "Không tìm thấy người dùng");
+            }
+
+            // Convert Role enum to role name
+            String roleName = request.getRole().name();
+
+            // Find client ID first
+            String clientUUID = null;
+            List<ClientRepresentation> clients = keycloak.realm(realm).clients().findByClientId(clientId);
+            if (clients.isEmpty()) {
+                return ResponseDto.error("Không tìm thấy client: " + clientId);
+            }
+            clientUUID = clients.get(0).getId();
+
+            // Get all current client roles for the user
+            List<RoleRepresentation> currentRoles = keycloak.realm(realm).users().get(userId)
+                    .roles().clientLevel(clientUUID).listAll();
+
+            // Remove all current roles if any exist
+            if (!currentRoles.isEmpty()) {
+                keycloak.realm(realm).users().get(userId)
+                        .roles().clientLevel(clientUUID).remove(currentRoles);
+            }
+
+            // Get role from client roles
+            RoleRepresentation role = null;
+            try {
+                role = keycloak.realm(realm).clients().get(clientUUID).roles().get(roleName).toRepresentation();
+            } catch (NotFoundException e) {
+                // Create role if not exists
+                RoleRepresentation newRole = new RoleRepresentation();
+                newRole.setName(roleName);
+                newRole.setDescription("Auto-generated role: " + roleName);
+                keycloak.realm(realm).clients().get(clientUUID).roles().create(newRole);
+                role = keycloak.realm(realm).clients().get(clientUUID).roles().get(roleName).toRepresentation();
+            }
+
+            // Assign new role to user
+            keycloak.realm(realm).users().get(userId)
+                    .roles().clientLevel(clientUUID).add(List.of(role));
+
+            return ResponseDto.success("Gán vai trò " + roleName + " cho người dùng thành công");
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseDto.error("Lỗi khi gán vai trò: " + e.getMessage());
+        }
+    }
+
+    public ResponseDto getAll(Pageable pageable) {
+        int offset = (int) pageable.getOffset();
+        int limit = pageable.getPageSize();
+        List<UserDTO> userRepresentations = keycloak.realm(realm).users().list(offset, limit)
+                .stream().map(this::convertToUserDTO).toList();
+
+        int totalUsers = keycloak.realm(realm).users().count();
+        PaginatedResponse<UserDTO> pageResponse = new PaginatedResponse<>(userRepresentations, totalUsers, pageable.getPageNumber(), pageable.getPageSize());
+        return ResponseDto.success(pageResponse);
+    }
 }
