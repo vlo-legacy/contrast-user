@@ -4,11 +4,7 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="61cbe4cb-349f-4a5d-8d0f-8c2609c9deb1" name="Changes" comment="">
-      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/vn/f19/contrast/controller/UserController.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/vn/f19/contrast/controller/UserController.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/vn/f19/contrast/service/UserService.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/vn/f19/contrast/service/UserService.java" afterDir="false" />
-    </list>
+    <list default="true" id="61cbe4cb-349f-4a5d-8d0f-8c2609c9deb1" name="Changes" comment="feat: user : get all&#10;with internal" />
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -74,6 +70,7 @@
 }]]></component>
   <component name="RecentsManager">
     <key name="CopyClassDialog.RECENTS_KEY">
+      <recent name="vn.f19.contrast.controller.internal" />
       <recent name="vn.f19.contrast.dto" />
       <recent name="vn.f19.contrast.config" />
     </key>
@@ -104,9 +101,31 @@
       <updated>1746861590202</updated>
       <workItem from="1746861591375" duration="1663000" />
     </task>
+    <task id="LOCAL-00001" summary="feat: user : get all">
+      <option name="closed" value="true" />
+      <created>1747036282980</created>
+      <option name="number" value="00001" />
+      <option name="presentableId" value="LOCAL-00001" />
+      <option name="project" value="LOCAL" />
+      <updated>1747036282980</updated>
+    </task>
+    <task id="LOCAL-00002" summary="feat: user : get all&#10;with internal">
+      <option name="closed" value="true" />
+      <created>1747039521487</created>
+      <option name="number" value="00002" />
+      <option name="presentableId" value="LOCAL-00002" />
+      <option name="project" value="LOCAL" />
+      <updated>1747039521487</updated>
+    </task>
+    <option name="localTasksCounter" value="3" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
     <option name="version" value="3" />
+  </component>
+  <component name="VcsManagerConfiguration">
+    <MESSAGE value="feat: user : get all" />
+    <MESSAGE value="feat: user : get all&#10;with internal" />
+    <option name="LAST_COMMIT_MESSAGE" value="feat: user : get all&#10;with internal" />
   </component>
 </project>

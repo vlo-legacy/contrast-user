@@ -19,9 +19,9 @@ import vn.f19.contrast.service.UserService;
 
 @RestController
 @RequestMapping("/v1/internal/user")
-public class UserController {
+public class UserInternalController {
 
-    private static final Logger log = LoggerFactory.getLogger(UserController.class);
+    private static final Logger log = LoggerFactory.getLogger(UserInternalController.class);
 
     @Autowired
     private UserService userService;
