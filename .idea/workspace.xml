@@ -5,23 +5,9 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="61cbe4cb-349f-4a5d-8d0f-8c2609c9deb1" name="Changes" comment="">
-      <change afterPath="$PROJECT_DIR$/src/main/java/vn/f19/contrast/config/OpenApiConfig.java" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/main/java/vn/f19/contrast/dto/CurrentUserDto.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.classpath" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/.factorypath" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/.gitignore" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/compiler.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/compiler.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/misc.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/misc.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/vcs.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/vcs.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.project" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/vn/f19/contrast/controller/AuthController.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/vn/f19/contrast/controller/AuthController.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/java/vn/f19/contrast/controller/UserController.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/vn/f19/contrast/controller/UserController.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/vn/f19/contrast/dto/UserDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/vn/f19/contrast/dto/UserDTO.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/vn/f19/contrast/service/AuthService.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/vn/f19/contrast/service/AuthService.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/vn/f19/contrast/service/IAuthenticationFacade.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/vn/f19/contrast/service/IAuthenticationFacade.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/java/vn/f19/contrast/service/UserService.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/vn/f19/contrast/service/UserService.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/vn/f19/contrast/service/impl/AuthServiceImpl.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/vn/f19/contrast/service/impl/AuthServiceImpl.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/vn/f19/contrast/service/impl/AuthenticationFacadeImpl.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/vn/f19/contrast/service/impl/AuthenticationFacadeImpl.java" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -36,29 +22,29 @@
     </option>
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
   </component>
-  <component name="GitLabMergeRequestFiltersHistory"><![CDATA[{
-  "lastFilter": {
-    "state": "OPENED",
-    "assignee": {
-      "type": "org.jetbrains.plugins.gitlab.mergerequest.ui.filters.GitLabMergeRequestsFiltersValue.MergeRequestsMemberFilterValue.MergeRequestsAssigneeFilterValue",
-      "username": "duongnh",
-      "fullname": "Nguyễn Hồng Dương"
+  <component name="GitLabMergeRequestFiltersHistory">{
+  &quot;lastFilter&quot;: {
+    &quot;state&quot;: &quot;OPENED&quot;,
+    &quot;assignee&quot;: {
+      &quot;type&quot;: &quot;org.jetbrains.plugins.gitlab.mergerequest.ui.filters.GitLabMergeRequestsFiltersValue.MergeRequestsMemberFilterValue.MergeRequestsAssigneeFilterValue&quot;,
+      &quot;username&quot;: &quot;duongnh&quot;,
+      &quot;fullname&quot;: &quot;Nguyễn Hồng Dương&quot;
     }
   }
-}]]></component>
-  <component name="GitLabMergeRequestsSettings"><![CDATA[{
-  "selectedUrlAndAccountId": {
-    "first": "http://192.168.24.102:8081/f19/contrast/be/contrast-user.git",
-    "second": "24cb9756-510f-479f-9874-4c12fc942345"
+}</component>
+  <component name="GitLabMergeRequestsSettings">{
+  &quot;selectedUrlAndAccountId&quot;: {
+    &quot;first&quot;: &quot;http://192.168.24.102:8081/f19/contrast/be/contrast-user.git&quot;,
+    &quot;second&quot;: &quot;24cb9756-510f-479f-9874-4c12fc942345&quot;
   }
-}]]></component>
-  <component name="KubernetesApiPersistence"><![CDATA[{}]]></component>
-  <component name="KubernetesApiProvider"><![CDATA[{
-  "isMigrated": true
-}]]></component>
-  <component name="ProjectColorInfo"><![CDATA[{
-  "associatedIndex": 0
-}]]></component>
+}</component>
+  <component name="KubernetesApiPersistence">{}</component>
+  <component name="KubernetesApiProvider">{
+  &quot;isMigrated&quot;: true
+}</component>
+  <component name="ProjectColorInfo">{
+  &quot;associatedIndex&quot;: 0
+}</component>
   <component name="ProjectId" id="2wtWwheGMtvLdL2IQJV9lVVrbTH" />
   <component name="ProjectViewState">
     <option name="autoscrollFromSource" value="true" />
@@ -74,7 +60,7 @@
     "RequestMappingsPanelWidth1": "75",
     "RunOnceActivity.ShowReadmeOnStart": "true",
     "RunOnceActivity.git.unshallow": "true",
-    "Spring Boot.ContrastApplication.executor": "Run",
+    "Spring Boot.ContrastApplication.executor": "Debug",
     "git-widget-placeholder": "dev",
     "ignore.virus.scanning.warn.message": "true",
     "last_opened_file_path": "E:/project/contrast-user",
