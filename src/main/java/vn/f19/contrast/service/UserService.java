@@ -17,10 +17,12 @@ import org.springframework.stereotype.Service;
 import vn.f19.contrast.dto.*;
 import vn.f19.contrast.entity.OtpEntity;
 import vn.f19.contrast.entity.UserAttribute;
+import vn.f19.contrast.entity.UserDevice;
 import vn.f19.contrast.entity.UserEntity;
 import vn.f19.contrast.enums.Role;
 import vn.f19.contrast.repository.OtpRepository;
 import vn.f19.contrast.repository.UserAttributeRepository;
+import vn.f19.contrast.repository.UserDeviceRepository;
 import vn.f19.contrast.repository.UserRepository;
 
 import java.time.LocalDate;
@@ -50,6 +52,9 @@ public class UserService {
 
     @Autowired
     private IAuthenticationFacade authenticationFacade;
+
+    @Autowired
+    private UserDeviceRepository userDeviceRepository;
 
     private String getFirstName(String fullName) {
         String[] nameParts = fullName.split(" ");
@@ -607,5 +612,10 @@ public class UserService {
         int totalUsers = keycloak.realm(realm).users().count();
         PaginatedResponse<UserDTO> pageResponse = new PaginatedResponse<>(userRepresentations, totalUsers, pageable.getPageNumber(), pageable.getPageSize());
         return ResponseDto.success(pageResponse);
+    }
+
+    public ResponseDto getDevices(String userId) {
+        List<UserDevice> userDevices = userDeviceRepository.findByUserId(userId);
+        return ResponseDto.success(userDevices.stream().filter(UserDevice::isActive).toList());
     }
 }
