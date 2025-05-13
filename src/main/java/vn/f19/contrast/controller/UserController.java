@@ -57,9 +57,9 @@ public class UserController {
     @Operation(summary = "Truy vấn danh sách người dùng với bộ lọc",
             description = "Tìm kiếm người dùng với các bộ lọc khác nhau từ các thuộc tính trong bảng user_attribute của Keycloak")
     @ApiResponse(responseCode = "200", description = "Truy vấn thành công",
-            content = @Content(schema = @Schema(implementation = PaginatedResponse.class)))
+            content = @Content(schema = @Schema(implementation = ResponseDto.class)))
     @ApiResponse(responseCode = "400", description = "Lỗi khi truy vấn")
-    public ResponseEntity<PaginatedResponse<UserDTO>> queryUsers(
+    public ResponseEntity<ResponseDto> queryUsers(
             @RequestBody QueryUserDTO queryDTO) {
 
         log.info("Query users request received with criteria: userName={}, phoneNumber={}, email={}, fullName={}, gender={}, occupation={}, dateOfBirth={}",
@@ -75,10 +75,10 @@ public class UserController {
             queryDTO.setSize(10);
         }
 
-        PaginatedResponse<UserDTO> response = userService.queryUsers(queryDTO);
-        return response.getStatus() == 1
+        ResponseDto response = userService.queryUsersWithResponse(queryDTO);
+        return response.getCode() == 200
                 ? ResponseEntity.ok(response)
-                : ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+                : ResponseEntity.status(HttpStatus.valueOf(response.getCode())).body(response);
     }
 
     @GetMapping("/{userId}")

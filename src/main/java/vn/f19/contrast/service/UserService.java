@@ -318,6 +318,26 @@ public class UserService {
         }
     }
 
+    /**
+     * Query users and return the result as a ResponseDto
+     * 
+     * @param queryDTO The query parameters
+     * @return ResponseDto containing the paginated result
+     */
+    public ResponseDto queryUsersWithResponse(QueryUserDTO queryDTO) {
+        try {
+            PaginatedResponse<UserDTO> paginatedResponse = queryUsers(queryDTO);
+            if (paginatedResponse.getStatus() == 1) {
+                return ResponseDto.success(paginatedResponse);
+            } else {
+                return ResponseDto.error(paginatedResponse.getError());
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseDto.error("Error querying users: " + e.getMessage());
+        }
+    }
+
     private UserDTO convertEntityToDTO(UserEntity user) {
         UserDTO dto = new UserDTO();
         dto.setId(user.getId());
