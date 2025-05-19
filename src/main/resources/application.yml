@@ -21,7 +21,7 @@ spring:
           issuer-uri: http://192.168.24.101:8081/realms/contrast
   jpa:
     hibernate:
-      ddl-auto: validate
+      ddl-auto: update
     properties:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
@@ -58,3 +58,6 @@ app:
     device-id: f305172c2dc45bb5
     type: 5 #device otp
     access-token: 3qJw0oM2ws8LUm4H6cujvksttVtpUO9n
+    daily-limit:
+      per-phone: 10
+      global: 1000
