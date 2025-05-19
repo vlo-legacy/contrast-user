@@ -1,5 +1,6 @@
 package vn.f19.contrast.controller;
 
+import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -117,7 +118,7 @@ public class AuthController {
 	@ApiResponse(responseCode = "200", description = "Đặt lại mật khẩu thành công",
 		content = @Content(schema = @Schema(implementation = ResponseDto.class)))
 	@ApiResponse(responseCode = "400", description = "Lỗi đặt lại mật khẩu")
-	public ResponseEntity<ResponseDto> resetPassword(@RequestBody ResetPasswordRequest request) {
+	public ResponseEntity<ResponseDto> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
 		log.info("Reset password request received for phone number: {}", request.getPhoneNumber());
 		ResponseDto response = authService.resetPassword(request);
 		return response.getCode() == 200 
@@ -131,7 +132,7 @@ public class AuthController {
 	@ApiResponse(responseCode = "200", description = "Gửi mã OTP thành công",
 		content = @Content(schema = @Schema(implementation = ResponseDto.class)))
 	@ApiResponse(responseCode = "400", description = "Lỗi gửi mã OTP")
-	public ResponseEntity<ResponseDto> sendOtp(@RequestBody SendOtpRequest request) {
+	public ResponseEntity<ResponseDto> sendOtp(@Valid @RequestBody SendOtpRequest request) {
 		log.info("Send OTP request received for phone number: {}", request.getPhoneNumber());
 		ResponseDto response = authService.sendOtp(request);
 		return response.getCode() == 200 
@@ -145,7 +146,7 @@ public class AuthController {
 	@ApiResponse(responseCode = "200", description = "Xác thực mã OTP thành công",
 		content = @Content(schema = @Schema(implementation = ResponseDto.class)))
 	@ApiResponse(responseCode = "400", description = "Lỗi xác thực mã OTP")
-	public ResponseEntity<ResponseDto> verifyOtp(@RequestBody VerifyOtpRequest request) {
+	public ResponseEntity<ResponseDto> verifyOtp(@Valid @RequestBody VerifyOtpRequest request) {
 		log.info("Verify OTP request received for phone number: {}", request.getPhoneNumber());
 		ResponseDto response = authService.verifyOtp(request);
 		return response.getCode() == 200 
