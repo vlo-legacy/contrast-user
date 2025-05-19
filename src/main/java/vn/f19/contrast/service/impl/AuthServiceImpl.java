@@ -589,7 +589,7 @@ public class AuthServiceImpl implements AuthService {
 			}
 			
 			if (request.getOtpCode() == null || request.getOtpCode().trim().isEmpty()) {
-				return ResponseDto.success("Mã OTP không được để trống !");
+				return ResponseDto.error("Mã OTP không được để trống !");
 			}
 			// Check if OTP is valid
 			Optional<OtpEntity> otpOptional = otpRepository.findByPhoneNumberAndOtpCodeAndUsedFalseAndExpiryDateAfter(
@@ -599,7 +599,7 @@ public class AuthServiceImpl implements AuthService {
 			);
 			
 			if (otpOptional.isEmpty()) {
-				return ResponseDto.success("Mã OTP không hợp lệ hoặc đã hết hạn !");
+				return ResponseDto.error("Mã OTP không hợp lệ hoặc đã hết hạn !");
 			}
 			
 			// Mark OTP as used
