@@ -2,13 +2,14 @@ server:
   port: 8080
 spring:
   kafka:
-    bootstrap-servers: 103.17.140.141:9092
-    topic-log: log
-    topic-mail: mail
-    producer:
-      retries: 3
-      batch-size: 16384
-      buffer-memory: 33554432
+    bootstrap-servers: 192.168.24.101:9092
+    consumer:
+      group-id: contrast-user
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    topic-mail: topic-mail
+    topic-otp: topic-otp
   datasource:
     url: jdbc:postgresql://192.168.24.101:5432/keycloak
     username: postgres
@@ -53,3 +54,7 @@ keycloak:
 app:
   email:
     use-kafka: true
+  sms:
+    device-id: f305172c2dc45bb5
+    type: 5
+    access-token: 3qJw0oM2ws8LUm4H6cujvksttVtpUO9n

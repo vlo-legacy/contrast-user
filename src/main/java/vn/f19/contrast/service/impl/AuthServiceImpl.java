@@ -47,6 +47,8 @@ import vn.f19.contrast.entity.UserDevice;
 import vn.f19.contrast.repository.UserDeviceRepository;
 import vn.f19.contrast.service.IAuthenticationFacade;
 import vn.f19.contrast.dto.CurrentUserDto;
+import org.springframework.kafka.core.KafkaTemplate;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 @Service
 public class AuthServiceImpl implements AuthService {
@@ -85,6 +87,15 @@ public class AuthServiceImpl implements AuthService {
 
 	@Autowired
 	private IAuthenticationFacade authenticationFacade;
+
+	@Value("${spring.kafka.topic-otp:topic-otp}")
+	private String topicOtp;
+
+	@Autowired
+	private KafkaTemplate<String, String> kafkaTemplate;
+
+	@Autowired
+	private ObjectMapper objectMapper;
 
 	@Override
 	public ResponseDto login(LoginRequest request) {
@@ -529,7 +540,25 @@ public class AuthServiceImpl implements AuthService {
 			
 			otpRepository.save(otpEntity);
 			
-			//SMS service----------------------------------------------
+			// Send OTP to Kafka queue
+			try {
+				// Create OTP message payload
+				HashMap<String, Object> otpMessage = new HashMap<>();
+				otpMessage.put("phoneNumber", request.getPhoneNumber());
+				otpMessage.put("otpCode", otpCode);
+				otpMessage.put("expiryTime", expiryTime);
+				
+				// Convert to JSON string
+				String otpMessageJson = objectMapper.writeValueAsString(otpMessage);
+				
+				// Send to Kafka topic
+				kafkaTemplate.send(topicOtp, request.getPhoneNumber(), otpMessageJson);
+				
+				System.out.println("OTP sent to Kafka queue: " + otpMessageJson);
+			} catch (Exception e) {
+				System.err.println("Error sending OTP to Kafka queue: " + e.getMessage());
+				// Continue execution even if Kafka sending fails
+			}
 			
 			// Create response
 			SendOtpResponse response = new SendOtpResponse();
