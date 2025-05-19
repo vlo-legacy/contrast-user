@@ -4,10 +4,9 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="61cbe4cb-349f-4a5d-8d0f-8c2609c9deb1" name="Changes" comment="feat: user : get all&#10;with internal">
-      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/vn/f19/contrast/controller/internal/UserInternalController.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/vn/f19/contrast/controller/internal/UserInternalController.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/vn/f19/contrast/service/UserService.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/vn/f19/contrast/service/UserService.java" afterDir="false" />
+    <list default="true" id="8f7c5488-5240-4729-b188-603aa9c14cfc" name="Changes" comment="send otp">
+      <change beforePath="$PROJECT_DIR$/.idea/compiler.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/compiler.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -15,132 +14,36 @@
     <option name="LAST_RESOLUTION" value="IGNORE" />
   </component>
   <component name="Git.Settings">
-    <option name="RECENT_BRANCH_BY_REPOSITORY">
-      <map>
-        <entry key="$PROJECT_DIR$" value="main" />
-      </map>
-    </option>
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
-  </component>
-  <component name="GitLabMergeRequestFiltersHistory">{
-  &quot;lastFilter&quot;: {
-    &quot;state&quot;: &quot;OPENED&quot;,
-    &quot;assignee&quot;: {
-      &quot;type&quot;: &quot;org.jetbrains.plugins.gitlab.mergerequest.ui.filters.GitLabMergeRequestsFiltersValue.MergeRequestsMemberFilterValue.MergeRequestsAssigneeFilterValue&quot;,
-      &quot;username&quot;: &quot;duongnh&quot;,
-      &quot;fullname&quot;: &quot;Nguyễn Hồng Dương&quot;
-    }
-  }
-}</component>
-  <component name="GitLabMergeRequestsSettings">{
-  &quot;selectedUrlAndAccountId&quot;: {
-    &quot;first&quot;: &quot;http://192.168.24.102:8081/f19/contrast/be/contrast-user.git&quot;,
-    &quot;second&quot;: &quot;24cb9756-510f-479f-9874-4c12fc942345&quot;
-  }
-}</component>
-  <component name="JpbToolWindowState">
-    <option name="isToolWindowVisible" value="false" />
-  </component>
-  <component name="KubernetesApiPersistence">{}</component>
-  <component name="KubernetesApiProvider">{
-  &quot;isMigrated&quot;: true
-}</component>
-  <component name="ProjectColorInfo">{
-  &quot;associatedIndex&quot;: 0
-}</component>
-  <component name="ProjectId" id="2wtWwheGMtvLdL2IQJV9lVVrbTH" />
-  <component name="ProjectViewState">
-    <option name="autoscrollFromSource" value="true" />
-    <option name="hideEmptyMiddlePackages" value="true" />
-    <option name="showLibraryContents" value="true" />
   </component>
   <component name="PropertiesComponent"><![CDATA[{
   "keyToString": {
-    "ModuleVcsDetector.initialDetectionPerformed": "true",
-    "RequestMappingsPanelOrder0": "0",
-    "RequestMappingsPanelOrder1": "1",
-    "RequestMappingsPanelWidth0": "75",
-    "RequestMappingsPanelWidth1": "75",
-    "RunOnceActivity.ShowReadmeOnStart": "true",
-    "RunOnceActivity.git.unshallow": "true",
-    "Spring Boot.ContrastApplication.executor": "Debug",
-    "git-widget-placeholder": "dev",
-    "ignore.virus.scanning.warn.message": "true",
-    "last_opened_file_path": "E:/project/contrast-user",
-    "node.js.detected.package.eslint": "true",
-    "node.js.detected.package.tslint": "true",
-    "node.js.selected.package.eslint": "(autodetect)",
-    "node.js.selected.package.tslint": "(autodetect)",
-    "nodejs_package_manager_path": "npm",
-    "vue.rearranger.settings.migration": "true"
+    "git-widget-placeholder": "dev"
   }
 }]]></component>
-  <component name="RecentsManager">
-    <key name="CopyClassDialog.RECENTS_KEY">
-      <recent name="vn.f19.contrast.controller.internal" />
-      <recent name="vn.f19.contrast.dto" />
-      <recent name="vn.f19.contrast.config" />
-    </key>
-  </component>
   <component name="RunManager">
-    <configuration name="ContrastApplication" type="SpringBootApplicationConfigurationType" factoryName="Spring Boot" nameIsGenerated="true">
+    <configuration name="Unnamed" type="Application" factoryName="Application" nameIsGenerated="true">
+      <option name="MAIN_CLASS_NAME" value="vn.f19.contrast.ContrastApplication" />
       <module name="contrast-user" />
-      <option name="SPRING_BOOT_MAIN_CLASS" value="vn.f19.contrast.ContrastApplication" />
       <method v="2">
         <option name="Make" enabled="true" />
       </method>
     </configuration>
   </component>
-  <component name="SharedIndexes">
-    <attachedChunks>
-      <set>
-        <option value="bundled-jdk-9823dce3aa75-fbdcb00ec9e3-intellij.indexing.shared.core-IU-251.25410.109" />
-        <option value="bundled-js-predefined-d6986cc7102b-6a121458b545-JavaScript-IU-251.25410.109" />
-      </set>
-    </attachedChunks>
-  </component>
   <component name="TaskManager">
-    <task active="true" id="Default" summary="Default task">
-      <changelist id="61cbe4cb-349f-4a5d-8d0f-8c2609c9deb1" name="Changes" comment="" />
-      <created>1746861590202</created>
-      <option name="number" value="Default" />
-      <option name="presentableId" value="Default" />
-      <updated>1746861590202</updated>
-      <workItem from="1746861591375" duration="1663000" />
-    </task>
-    <task id="LOCAL-00001" summary="feat: user : get all">
+    <task id="LOCAL-00001" summary="send otp">
       <option name="closed" value="true" />
-      <created>1747036282980</created>
+      <created>1747641675075</created>
       <option name="number" value="00001" />
       <option name="presentableId" value="LOCAL-00001" />
       <option name="project" value="LOCAL" />
-      <updated>1747036282980</updated>
+      <updated>1747641675075</updated>
     </task>
-    <task id="LOCAL-00002" summary="feat: user : get all&#10;with internal">
-      <option name="closed" value="true" />
-      <created>1747039521487</created>
-      <option name="number" value="00002" />
-      <option name="presentableId" value="LOCAL-00002" />
-      <option name="project" value="LOCAL" />
-      <updated>1747039521487</updated>
-    </task>
-    <task id="LOCAL-00003" summary="feat: user : get all&#10;with internal">
-      <option name="closed" value="true" />
-      <created>1747040614806</created>
-      <option name="number" value="00003" />
-      <option name="presentableId" value="LOCAL-00003" />
-      <option name="project" value="LOCAL" />
-      <updated>1747040614806</updated>
-    </task>
-    <option name="localTasksCounter" value="4" />
+    <option name="localTasksCounter" value="2" />
     <servers />
   </component>
-  <component name="TypeScriptGeneratedFilesManager">
-    <option name="version" value="3" />
-  </component>
   <component name="VcsManagerConfiguration">
-    <MESSAGE value="feat: user : get all" />
-    <MESSAGE value="feat: user : get all&#10;with internal" />
-    <option name="LAST_COMMIT_MESSAGE" value="feat: user : get all&#10;with internal" />
+    <MESSAGE value="send otp" />
+    <option name="LAST_COMMIT_MESSAGE" value="send otp" />
   </component>
 </project>

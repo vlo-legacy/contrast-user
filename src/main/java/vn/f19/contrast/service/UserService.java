@@ -84,9 +84,6 @@ public class UserService {
 
             // Verify OTP if provided
             if (request.getOtpCode() != null && !request.getOtpCode().isEmpty()) {
-                if ("000000".equals(request.getOtpCode())) {
-                    // Skip verification for test OTP
-                } else {
                     Optional<OtpEntity> otpOptional = otpRepository.findByPhoneNumberAndOtpCodeAndUsedTrue(
                             request.getPhoneNumber(),
                             request.getOtpCode()
@@ -96,11 +93,9 @@ public class UserService {
                         return ResponseDto.error("Mã OTP không hợp lệ hoặc đã hết hạn");
                     }
 
-                    // Mark OTP as used
                     OtpEntity otp = otpOptional.get();
                     otp.setUsed(true);
                     otpRepository.save(otp);
-                }
             }
 
             // Check if user exists with this phone number
@@ -151,12 +146,6 @@ public class UserService {
         }
     }
 
-    /**
-     * Get the user's role from Keycloak client roles
-     *
-     * @param userId The user ID
-     * @return The Role enum value or null if no matching role found
-     */
     private Role getUserRole(String userId) {
         try {
             // Find client ID first

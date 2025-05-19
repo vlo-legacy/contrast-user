@@ -593,11 +593,6 @@ public class AuthServiceImpl implements AuthService {
 				VerifyOtpResponse response = new VerifyOtpResponse(false, "Mã OTP không được để trống !");
 				return ResponseDto.success(response);
 			}
-			if (request.getOtpCode().equals("000000")) {
-				VerifyOtpResponse response = new VerifyOtpResponse(true, "Xác thực OTP thành công !");
-				return ResponseDto.success(response);
-			}
-			
 			// Check if OTP is valid
 			Optional<OtpEntity> otpOptional = otpRepository.findByPhoneNumberAndOtpCodeAndUsedFalseAndExpiryDateAfter(
 					request.getPhoneNumber(), 
