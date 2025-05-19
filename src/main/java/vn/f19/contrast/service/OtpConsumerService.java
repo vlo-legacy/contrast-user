@@ -56,7 +56,7 @@ public class OtpConsumerService {
             }
             
             // Format the message
-            String smsContent = "Mã OTP của bạn là: " + otpCode + ". Mã có hiệu lực trong 5 phút.";
+            String smsContent = "Contrast Coffee mã OTP của bạn là: " + otpCode + ". Mã có hiệu lực trong 5 phút.";
             
             // Send SMS via SpeedSMS API
             JsonNode response = speedSMSAPI.sendSMS(phoneNumber, smsContent, smsType, messageDeviceId);

@@ -56,5 +56,5 @@ app:
     use-kafka: true
   sms:
     device-id: f305172c2dc45bb5
-    type: 5
+    type: 5 #device otp
     access-token: 3qJw0oM2ws8LUm4H6cujvksttVtpUO9n
