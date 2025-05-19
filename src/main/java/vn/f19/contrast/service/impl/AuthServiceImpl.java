@@ -585,13 +585,11 @@ public class AuthServiceImpl implements AuthService {
 		try {
 			// Validate phone number and OTP
 			if (request.getPhoneNumber() == null || request.getPhoneNumber().trim().isEmpty()) {
-				VerifyOtpResponse response = new VerifyOtpResponse(false, "Số điện thoại không được để trống !");
-				return ResponseDto.success(response);
+				return ResponseDto.error("Số điện thoại không được để trống !");
 			}
 			
 			if (request.getOtpCode() == null || request.getOtpCode().trim().isEmpty()) {
-				VerifyOtpResponse response = new VerifyOtpResponse(false, "Mã OTP không được để trống !");
-				return ResponseDto.success(response);
+				return ResponseDto.success("Mã OTP không được để trống !");
 			}
 			// Check if OTP is valid
 			Optional<OtpEntity> otpOptional = otpRepository.findByPhoneNumberAndOtpCodeAndUsedFalseAndExpiryDateAfter(
@@ -601,8 +599,7 @@ public class AuthServiceImpl implements AuthService {
 			);
 			
 			if (otpOptional.isEmpty()) {
-				VerifyOtpResponse response = new VerifyOtpResponse(false, "Mã OTP không hợp lệ hoặc đã hết hạn !");
-				return ResponseDto.success(response);
+				return ResponseDto.success("Mã OTP không hợp lệ hoặc đã hết hạn !");
 			}
 			
 			// Mark OTP as used
