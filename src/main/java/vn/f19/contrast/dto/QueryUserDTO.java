@@ -1,10 +1,13 @@
 package vn.f19.contrast.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import vn.f19.contrast.enums.Role;
 
 import java.time.LocalDate;
 
@@ -41,4 +44,7 @@ public class QueryUserDTO {
 	// Giữ lại userName để tương thích ngược
 	@Schema(description = "Lọc theo tên đăng nhập", example = "nguyenvana")
 	private String userName;
+
+	@Schema(description = "Vai trò của người dùng", example = "EMPLOYEE/CUSTOMER")
+	private String role;
 }

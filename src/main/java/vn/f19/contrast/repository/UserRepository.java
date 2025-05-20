@@ -1,15 +1,12 @@
 package vn.f19.contrast.repository;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import vn.f19.contrast.entity.UserEntity;
-
-import java.util.List;
-import java.util.Optional;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 
 @Repository
 public interface UserRepository extends JpaRepository<UserEntity, String> {
@@ -19,6 +16,8 @@ public interface UserRepository extends JpaRepository<UserEntity, String> {
            "LEFT JOIN user_attribute gender ON gender.user_id = u.id AND gender.name = 'gender' " +
            "LEFT JOIN user_attribute occupation ON occupation.user_id = u.id AND occupation.name = 'occupation' " +
            "LEFT JOIN user_attribute dob ON dob.user_id = u.id AND dob.name = 'dateOfBirth' " +
+           "LEFT JOIN user_role_mapping urm ON urm.user_id = u.id " +
+           "LEFT JOIN keycloak_role role ON role.id = urm.role_id " +
            "WHERE (:userName IS NULL OR u.username LIKE CONCAT('%', :userName, '%')) " +
            "AND (:fullName IS NULL OR " +
            "    CONCAT(COALESCE(u.first_name, ''), ' ', COALESCE(u.last_name, '')) LIKE CONCAT('%', :fullName, '%') OR " +
@@ -28,12 +27,15 @@ public interface UserRepository extends JpaRepository<UserEntity, String> {
            "AND (:phoneNumber IS NULL OR phone.value LIKE CONCAT('%', :phoneNumber, '%')) " +
            "AND (:gender IS NULL OR gender.value = :gender) " +
            "AND (:occupation IS NULL OR occupation.value LIKE CONCAT('%', :occupation, '%')) " +
-           "AND (:dateOfBirth IS NULL OR dob.value = :dateOfBirth)",
+           "AND (:dateOfBirth IS NULL OR dob.value = :dateOfBirth) " +
+           "AND (:role IS NULL OR role.name = :role)",
            countQuery = "SELECT COUNT(DISTINCT u.id) FROM user_entity u " +
            "LEFT JOIN user_attribute phone ON phone.user_id = u.id AND phone.name = 'phone' " +
            "LEFT JOIN user_attribute gender ON gender.user_id = u.id AND gender.name = 'gender' " +
            "LEFT JOIN user_attribute occupation ON occupation.user_id = u.id AND occupation.name = 'occupation' " +
            "LEFT JOIN user_attribute dob ON dob.user_id = u.id AND dob.name = 'dateOfBirth' " +
+           "LEFT JOIN user_role_mapping urm on urm.user_id = u.id " +
+           "LEFT JOIN keycloak_role role on role.id = urm.role_id " +
            "WHERE (:userName IS NULL OR u.username LIKE CONCAT('%', :userName, '%')) " +
            "AND (:fullName IS NULL OR " +
            "    CONCAT(COALESCE(u.first_name, ''), ' ', COALESCE(u.last_name, '')) LIKE CONCAT('%', :fullName, '%') OR " +
@@ -43,7 +45,8 @@ public interface UserRepository extends JpaRepository<UserEntity, String> {
            "AND (:phoneNumber IS NULL OR phone.value LIKE CONCAT('%', :phoneNumber, '%')) " +
            "AND (:gender IS NULL OR gender.value = :gender) " +
            "AND (:occupation IS NULL OR occupation.value LIKE CONCAT('%', :occupation, '%')) " +
-           "AND (:dateOfBirth IS NULL OR dob.value = :dateOfBirth)",
+           "AND (:dateOfBirth IS NULL OR dob.value = :dateOfBirth) " +
+           "AND (:role IS NULL OR role.name = :role)",
            nativeQuery = true)
     Page<UserEntity> findByAllCriteria(
             @Param("userName") String userName,
@@ -53,6 +56,7 @@ public interface UserRepository extends JpaRepository<UserEntity, String> {
             @Param("gender") String gender,
             @Param("occupation") String occupation,
             @Param("dateOfBirth") String dateOfBirth,
+            @Param("role") String role,
             Pageable pageable);
 
 }
