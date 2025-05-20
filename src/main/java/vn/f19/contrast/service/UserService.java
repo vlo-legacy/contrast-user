@@ -265,6 +265,7 @@ public class UserService {
                     queryDTO.getGender(),
                     queryDTO.getOccupation(),
                     dateOfBirthStr,
+                    queryDTO.getRole(),
                     pageable);
 
             // Convert entities to DTOs
