@@ -53,34 +53,6 @@ public class UserController {
                 : ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
     }
 
-    @PostMapping("/query")
-    @Operation(summary = "Truy vấn danh sách người dùng với bộ lọc",
-            description = "Tìm kiếm người dùng với các bộ lọc khác nhau từ các thuộc tính trong bảng user_attribute của Keycloak")
-    @ApiResponse(responseCode = "200", description = "Truy vấn thành công",
-            content = @Content(schema = @Schema(implementation = ResponseDto.class)))
-    @ApiResponse(responseCode = "400", description = "Lỗi khi truy vấn")
-    public ResponseEntity<ResponseDto> queryUsers(
-            @RequestBody QueryUserDTO queryDTO) {
-
-        log.info("Query users request received with criteria: userName={}, phoneNumber={}, email={}, fullName={}, gender={}, occupation={}, dateOfBirth={}",
-                queryDTO.getUserName(), queryDTO.getPhoneNumber(), queryDTO.getEmail(),
-                queryDTO.getFullName(), queryDTO.getGender(), queryDTO.getOccupation(),
-                queryDTO.getDateOfBirth());
-
-        // Ensure pagination defaults are set
-        if (queryDTO.getPage() == null) {
-            queryDTO.setPage(0);
-        }
-        if (queryDTO.getSize() == null) {
-            queryDTO.setSize(10);
-        }
-
-        ResponseDto response = userService.queryUsersWithResponse(queryDTO);
-        return response.getCode() == 200
-                ? ResponseEntity.ok(response)
-                : ResponseEntity.status(HttpStatus.valueOf(response.getCode())).body(response);
-    }
-
     @GetMapping("/{userId}")
     @Operation(summary = "Lấy thông tin người dùng theo ID",
             description = "Truy xuất thông tin người dùng từ Keycloak dựa trên ID")
@@ -123,25 +95,6 @@ public class UserController {
             @PathVariable String userId) {
         log.info("Delete user request received for userId: {}", userId);
         ResponseDto response = userService.deleteUser(userId);
-        return response.getCode() == 200
-                ? ResponseEntity.ok(response)
-                : ResponseEntity.status(HttpStatus.valueOf(response.getCode())).body(response);
-    }
-
-    @PutMapping("/{userId}/role")
-    @Operation(summary = "Gán vai trò cho người dùng",
-            description = "Gán vai trò CUSTOMER hoặc EMPLOYEE cho người dùng")
-    @ApiResponse(responseCode = "200", description = "Gán vai trò thành công",
-            content = @Content(schema = @Schema(implementation = ResponseDto.class)))
-    @ApiResponse(responseCode = "404", description = "Không tìm thấy người dùng")
-    @ApiResponse(responseCode = "400", description = "Lỗi khi gán vai trò")
-    public ResponseEntity<ResponseDto> assignRoleToUser(
-            @PathVariable String userId,
-            @RequestParam Role role) {
-        log.info("Assign role request received for userId: {}, role: {}", userId, role);
-
-        AssignRoleRequest request = new AssignRoleRequest(role);
-        ResponseDto response = userService.assignRoleToUser(userId, request);
         return response.getCode() == 200
                 ? ResponseEntity.ok(response)
                 : ResponseEntity.status(HttpStatus.valueOf(response.getCode())).body(response);
