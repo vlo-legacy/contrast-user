@@ -16,8 +16,8 @@ public interface UserRepository extends JpaRepository<UserEntity, String> {
            "LEFT JOIN user_attribute gender ON gender.user_id = u.id AND gender.name = 'gender' " +
            "LEFT JOIN user_attribute occupation ON occupation.user_id = u.id AND occupation.name = 'occupation' " +
            "LEFT JOIN user_attribute dob ON dob.user_id = u.id AND dob.name = 'dateOfBirth' " +
-           "LEFT JOIN user_role_mapping urm ON urm.user_id = u.id " +
-           "LEFT JOIN keycloak_role role ON role.id = urm.role_id " +
+           "LEFT JOIN user_group_membership ugm on ugm.user_id = u.id " +
+           "LEFT JOIN keycloak_group groups on groups.id = ugm.group_id " +
            "WHERE (:userName IS NULL OR u.username LIKE CONCAT('%', :userName, '%')) " +
            "AND (:fullName IS NULL OR " +
            "    CONCAT(COALESCE(u.first_name, ''), ' ', COALESCE(u.last_name, '')) LIKE CONCAT('%', :fullName, '%') OR " +
@@ -28,14 +28,14 @@ public interface UserRepository extends JpaRepository<UserEntity, String> {
            "AND (:gender IS NULL OR gender.value = :gender) " +
            "AND (:occupation IS NULL OR occupation.value LIKE CONCAT('%', :occupation, '%')) " +
            "AND (:dateOfBirth IS NULL OR dob.value = :dateOfBirth) " +
-           "AND (:role IS NULL OR role.name = :role)",
+           "AND (:groupRole IS NULL OR groups.name = :groupRole)",
            countQuery = "SELECT COUNT(DISTINCT u.id) FROM user_entity u " +
            "LEFT JOIN user_attribute phone ON phone.user_id = u.id AND phone.name = 'phone' " +
            "LEFT JOIN user_attribute gender ON gender.user_id = u.id AND gender.name = 'gender' " +
            "LEFT JOIN user_attribute occupation ON occupation.user_id = u.id AND occupation.name = 'occupation' " +
            "LEFT JOIN user_attribute dob ON dob.user_id = u.id AND dob.name = 'dateOfBirth' " +
-           "LEFT JOIN user_role_mapping urm on urm.user_id = u.id " +
-           "LEFT JOIN keycloak_role role on role.id = urm.role_id " +
+           "LEFT JOIN user_group_membership ugm on ugm.user_id = u.id " +
+           "LEFT JOIN keycloak_group groups on groups.id = ugm.group_id " +
            "WHERE (:userName IS NULL OR u.username LIKE CONCAT('%', :userName, '%')) " +
            "AND (:fullName IS NULL OR " +
            "    CONCAT(COALESCE(u.first_name, ''), ' ', COALESCE(u.last_name, '')) LIKE CONCAT('%', :fullName, '%') OR " +
@@ -46,7 +46,7 @@ public interface UserRepository extends JpaRepository<UserEntity, String> {
            "AND (:gender IS NULL OR gender.value = :gender) " +
            "AND (:occupation IS NULL OR occupation.value LIKE CONCAT('%', :occupation, '%')) " +
            "AND (:dateOfBirth IS NULL OR dob.value = :dateOfBirth) " +
-           "AND (:role IS NULL OR role.name = :role)",
+           "AND (:groupRole IS NULL OR groups.name = :groupRole)",
            nativeQuery = true)
     Page<UserEntity> findByAllCriteria(
             @Param("userName") String userName,
@@ -56,7 +56,7 @@ public interface UserRepository extends JpaRepository<UserEntity, String> {
             @Param("gender") String gender,
             @Param("occupation") String occupation,
             @Param("dateOfBirth") String dateOfBirth,
-            @Param("role") String role,
+            @Param("groupRole") String groupRole,
             Pageable pageable);
 
 }
