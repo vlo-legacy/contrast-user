@@ -614,4 +614,33 @@ public class AuthServiceImpl implements AuthService {
 			return ResponseDto.error("Lỗi: " + e.getMessage());
 		}
 	}
+
+	@Override
+	public ResponseDto getFcmToken(String userId) {
+		try {
+			// Get all active devices for the user
+			List<UserDevice> userDevices = userDeviceRepository.findByUserIdAndActive(userId, true);
+			
+			if (userDevices.isEmpty()) {
+				return ResponseDto.error("Không tìm thấy thiết bị nào được đăng ký cho người dùng này");
+			}
+			
+			// Create a list to hold all FCM tokens
+			List<String> fcmTokens = new java.util.ArrayList<>();
+			for (UserDevice device : userDevices) {
+				if (device.getFcmToken() != null && !device.getFcmToken().isEmpty()) {
+					fcmTokens.add(device.getFcmToken());
+				}
+			}
+			
+			if (fcmTokens.isEmpty()) {
+				return ResponseDto.error("Không tìm thấy FCM token nào cho người dùng này");
+			}
+			
+			return ResponseDto.success(fcmTokens);
+		} catch (Exception e) {
+			e.printStackTrace();
+			return ResponseDto.error("Lỗi khi lấy FCM token: " + e.getMessage());
+		}
+	}
 }

@@ -31,5 +31,7 @@ public interface AuthService {
 	ResponseDto sendOtp(SendOtpRequest request);
 	
 	ResponseDto verifyOtp(VerifyOtpRequest request);
+	
+	ResponseDto getFcmToken(String userId);
 
 }

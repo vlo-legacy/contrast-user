@@ -13,6 +13,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -149,6 +151,20 @@ public class AuthController {
 	public ResponseEntity<ResponseDto> verifyOtp(@Valid @RequestBody VerifyOtpRequest request) {
 		log.info("Verify OTP request received for phone number: {}", request.getPhoneNumber());
 		ResponseDto response = authService.verifyOtp(request);
+		return response.getCode() == 200 
+			? ResponseEntity.ok(response)
+			: ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+	}
+
+	@GetMapping("/fcm-token/{userId}")
+	@Operation(summary = "Lấy FCM token", 
+		description = "Lấy FCM token của người dùng theo userId")
+	@ApiResponse(responseCode = "200", description = "Lấy FCM token thành công",
+		content = @Content(schema = @Schema(implementation = ResponseDto.class)))
+	@ApiResponse(responseCode = "400", description = "Lỗi lấy FCM token")
+	public ResponseEntity<ResponseDto> getFcmToken(@PathVariable String userId) {
+		log.info("Get FCM token request received for userId: {}", userId);
+		ResponseDto response = authService.getFcmToken(userId);
 		return response.getCode() == 200 
 			? ResponseEntity.ok(response)
 			: ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
