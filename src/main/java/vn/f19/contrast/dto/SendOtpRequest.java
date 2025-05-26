@@ -7,6 +7,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import vn.f19.contrast.constant.OTPType;
 
 @Getter
 @Setter
@@ -18,4 +19,6 @@ public class SendOtpRequest {
     @Pattern(regexp = "^(0(3|5|7|8|9)\\d{8}|\\+84(3|5|7|8|9)\\d{8})$", message = "Sai định dạng số điện thoại")
     @Schema(description = "Số điện thoại người dùng", example = "0912345678", required = true)
     private String phoneNumber;
+
+    private OTPType type;
 } 

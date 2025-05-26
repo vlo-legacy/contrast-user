@@ -27,6 +27,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.oauth2.jwt.Jwt;
 
+import vn.f19.contrast.constant.OTPType;
 import vn.f19.contrast.dto.ChangePasswordRequest;
 import vn.f19.contrast.dto.LoginRequest;
 import vn.f19.contrast.dto.LoginResponse;
@@ -431,7 +432,7 @@ public class AuthServiceImpl implements AuthService {
 			}
 			
 			// Create and send OTP
-			SendOtpRequest otpRequest = new SendOtpRequest(phoneNumber);
+			SendOtpRequest otpRequest = new SendOtpRequest(phoneNumber, OTPType.FORGOT_PASSWORD);
 			ResponseDto otpResponse = sendOtp(otpRequest);
 			
 			if (otpResponse.getCode() == 200) {
@@ -523,11 +524,13 @@ public class AuthServiceImpl implements AuthService {
 				return ResponseDto.error("Số điện thoại không được để trống !");
 			}
 
-			// Check if phone number is already registered
-			List<UserRepresentation> existingUsersByUsername = keycloak.realm(keycloakRealm).users().search(request.getPhoneNumber());
-			
-			if (!existingUsersByUsername.isEmpty()) {
-				return ResponseDto.error("Số điện thoại đã được đăng ký!");
+			if(!OTPType.FORGOT_PASSWORD.equals(request.getType())) {
+				// Check if phone number is already registered
+				List<UserRepresentation> existingUsersByUsername = keycloak.realm(keycloakRealm).users().search(request.getPhoneNumber());
+
+				if (!existingUsersByUsername.isEmpty()) {
+					return ResponseDto.error("Số điện thoại đã được đăng ký!");
+				}
 			}
 			
 			// Check for existing unexpired OTP

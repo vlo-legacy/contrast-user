@@ -21,6 +21,7 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import vn.f19.contrast.constant.OTPType;
 import vn.f19.contrast.dto.ChangePasswordRequest;
 import vn.f19.contrast.dto.ForgotPasswordRequest;
 import vn.f19.contrast.dto.LoginRequest;
