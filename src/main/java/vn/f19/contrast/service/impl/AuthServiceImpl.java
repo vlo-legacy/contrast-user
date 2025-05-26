@@ -522,6 +522,13 @@ public class AuthServiceImpl implements AuthService {
 			if (request.getPhoneNumber() == null || request.getPhoneNumber().trim().isEmpty()) {
 				return ResponseDto.error("Số điện thoại không được để trống !");
 			}
+
+			// Check if phone number is already registered
+			List<UserRepresentation> existingUsersByUsername = keycloak.realm(keycloakRealm).users().search(request.getPhoneNumber());
+			
+			if (!existingUsersByUsername.isEmpty()) {
+				return ResponseDto.error("Số điện thoại đã được đăng ký!");
+			}
 			
 			// Check for existing unexpired OTP
 			Optional<OtpEntity> existingOtp = otpRepository.findByPhoneNumberAndUsedFalseAndExpiryDateAfter(
@@ -530,12 +537,7 @@ public class AuthServiceImpl implements AuthService {
 			);
 			
 			if (existingOtp.isPresent()) {
-				OtpEntity otp = existingOtp.get();
-				SendOtpResponse response = new SendOtpResponse();
-				response.setMessage("Mã OTP đã được gửi đến số điện thoại " + request.getPhoneNumber() + ". Vui lòng đợi hết thời gian chờ.");
-				response.setOtpId(otp.getId().toString());
-				response.setExpiryTimeInMillis(otp.getExpiryDate().atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli());
-				return ResponseDto.success(response);
+				return ResponseDto.error("Mã OTP đã được gửi đến số điện thoại " + request.getPhoneNumber() + ". Vui lòng đợi hết thời gian chờ.");
 			}
 			
 			// Generate 6-digit OTP
