@@ -24,16 +24,10 @@ public class KeycloakConfig {
 	@Value("${keycloak.clientSecret}")
 	private String clientSecret;
 
-	@Value("${keycloak.userName}")
-	private String userName;
-
-	@Value("${keycloak.password}")
-	private String password;
-
 	@Bean
 	@Scope(proxyMode = ScopedProxyMode.TARGET_CLASS)
 	public KeycloakFactoryBean keycloak() {
-		return new KeycloakFactoryBean(authServerUrl, realm, clientId, clientSecret, userName, password);
+		return new KeycloakFactoryBean(authServerUrl, realm, clientId, clientSecret);
 	}
 
 	public static class KeycloakFactoryBean extends AbstractFactoryBean<Keycloak> {
@@ -41,18 +35,13 @@ public class KeycloakConfig {
 		private final String realm;
 		private final String clientId;
 		private final String clientSecret;
-		private final String userName;
-		private final String password;
 		private Keycloak keycloakInstance;
 
-		public KeycloakFactoryBean(String authServerUrl, String realm, String clientId, String clientSecret,
-				String userName, String password) {
+		public KeycloakFactoryBean(String authServerUrl, String realm, String clientId, String clientSecret) {
 			this.authServerUrl = authServerUrl;
 			this.realm = realm;
 			this.clientId = clientId;
 			this.clientSecret = clientSecret;
-			this.userName = userName;
-			this.password = password;
 			setSingleton(true);
 		}
 
@@ -64,8 +53,13 @@ public class KeycloakConfig {
 		@Override
 		protected Keycloak createInstance() {
 			if (keycloakInstance == null) {
-				keycloakInstance = KeycloakBuilder.builder().serverUrl(authServerUrl).realm(realm).username(userName)
-						.password(password).clientId(clientId).clientSecret(clientSecret).build();
+				keycloakInstance = KeycloakBuilder.builder()
+					.serverUrl(authServerUrl)
+					.realm(realm)
+					.grantType("client_credentials")
+					.clientId(clientId)
+					.clientSecret(clientSecret)
+					.build();
 			}
 			return keycloakInstance;
 		}

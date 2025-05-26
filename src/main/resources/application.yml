@@ -46,10 +46,10 @@ keycloak:
   realm: contrast
   clientId: contrast
   clientSecret: uLW1MBZ8qpFLImWnezc2Y99cwuvslGDE
-  userName: admin
-  password: admin
+#  userName: admin
+#  password: admin
   grant-type: password
-  max-concurent-sessions: 5
+  max-concurent-sessions: 50
 
 app:
   email:
