@@ -523,6 +523,21 @@ public class AuthServiceImpl implements AuthService {
 				return ResponseDto.error("Số điện thoại không được để trống !");
 			}
 			
+			// Check for existing unexpired OTP
+			Optional<OtpEntity> existingOtp = otpRepository.findByPhoneNumberAndUsedFalseAndExpiryDateAfter(
+				request.getPhoneNumber(),
+				LocalDateTime.now()
+			);
+			
+			if (existingOtp.isPresent()) {
+				OtpEntity otp = existingOtp.get();
+				SendOtpResponse response = new SendOtpResponse();
+				response.setMessage("Mã OTP đã được gửi đến số điện thoại " + request.getPhoneNumber() + ". Vui lòng đợi hết thời gian chờ.");
+				response.setOtpId(otp.getId().toString());
+				response.setExpiryTimeInMillis(otp.getExpiryDate().atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli());
+				return ResponseDto.success(response);
+			}
+			
 			// Generate 6-digit OTP
 			String otpCode = generateOtp();
 			

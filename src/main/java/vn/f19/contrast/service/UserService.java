@@ -4,10 +4,7 @@ import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.core.Response;
 import org.keycloak.admin.client.CreatedResponseUtil;
 import org.keycloak.admin.client.Keycloak;
-import org.keycloak.representations.idm.ClientRepresentation;
-import org.keycloak.representations.idm.CredentialRepresentation;
-import org.keycloak.representations.idm.RoleRepresentation;
-import org.keycloak.representations.idm.UserRepresentation;
+import org.keycloak.representations.idm.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
@@ -133,8 +130,8 @@ public class UserService {
                 String userId = CreatedResponseUtil.getCreatedId(response);
 
                 // Add user to default group if needed
-                // GroupRepresentation defaultGroup = keycloak.realm(realm).groups().groups("name", "Users", 0, 1).get(0);
-                // keycloak.realm(realm).users().get(userId).joinGroup(defaultGroup.getId());
+                GroupRepresentation defaultGroup = keycloak.realm(realm).groups().groups("CUSTOMER", 0, 1).get(0);
+                keycloak.realm(realm).users().get(userId).joinGroup(defaultGroup.getId());
 
                 return ResponseDto.success("Đăng ký thành công!");
             } else {
