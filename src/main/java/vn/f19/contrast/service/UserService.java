@@ -10,6 +10,9 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 import vn.f19.contrast.dto.*;
 import vn.f19.contrast.entity.OtpEntity;
@@ -145,22 +148,40 @@ public class UserService {
 
     private Role getUserRole(String userId) {
         try {
-            // Find client ID first
-            String clientUUID = null;
-            List<ClientRepresentation> clients = keycloak.realm(realm).clients().findByClientId(clientId);
-            if (clients.isEmpty()) {
+            // Get current user's authentication
+            Authentication authentication = authenticationFacade.getAuthentication();
+            if (authentication == null) {
                 return null;
             }
-            clientUUID = clients.get(0).getId();
 
-            // Get client roles for the user
-            List<RoleRepresentation> roles = keycloak.realm(realm).users().get(userId)
-                    .roles().clientLevel(clientUUID).listAll();
+            // Get the JWT token
+            Jwt jwt = (Jwt) authentication.getPrincipal();
+            if (jwt == null) {
+                return null;
+            }
+
+            // Get resource access claims which contain client roles
+            Map<String, Object> resourceAccess = jwt.getClaimAsMap("resource_access");
+            if (resourceAccess == null || !resourceAccess.containsKey(clientId)) {
+                return null;
+            }
+
+            // Get roles for our client
+            Map<String, Object> clientAccess = (Map<String, Object>) resourceAccess.get(clientId);
+            if (clientAccess == null || !clientAccess.containsKey("roles")) {
+                return null;
+            }
+
+            // Get the roles array
+            List<String> roles = (List<String>) clientAccess.get("roles");
+            if (roles == null || roles.isEmpty()) {
+                return null;
+            }
 
             // Find a matching role name in our Role enum
-            for (RoleRepresentation role : roles) {
+            for (String roleName : roles) {
                 try {
-                    return Role.valueOf(role.getName());
+                    return Role.valueOf(roleName);
                 } catch (IllegalArgumentException e) {
                     // Role name doesn't match any in our enum, continue checking others
                 }

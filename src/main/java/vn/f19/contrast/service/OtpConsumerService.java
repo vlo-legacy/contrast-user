@@ -36,6 +36,9 @@ public class OtpConsumerService {
     
     @Autowired
     private SpeedSMSAPI speedSMSAPI;
+
+    @Autowired
+    private TingTingAPI tingTingAPI;
     
     @Autowired
     private ObjectMapper objectMapper;
@@ -95,10 +98,11 @@ public class OtpConsumerService {
             }
             
             // Format the message
-            String smsContent = "Contrast Coffee mã OTP của bạn là: " + otpCode + ". Mã có hiệu lực trong 5 phút.";
+            String smsContent = "Contrast Coffee mã OTP của bạn là: " + otpCode + ".Mã có hiệu lực trong 5 phút.";
             
             // Send SMS via SpeedSMS API
             JsonNode response = speedSMSAPI.sendSMS(phoneNumber, smsContent, smsType, messageDeviceId);
+            //JsonNode response = tingTingAPI.sendSMS(phoneNumber, smsContent);
             
             // Increment the counters only if message was sent successfully
             phoneCounter.incrementCount();
