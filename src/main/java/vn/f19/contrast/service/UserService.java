@@ -2,6 +2,7 @@ package vn.f19.contrast.service;
 
 import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.core.Response;
+import lombok.extern.slf4j.Slf4j;
 import org.keycloak.admin.client.CreatedResponseUtil;
 import org.keycloak.admin.client.Keycloak;
 import org.keycloak.representations.idm.*;
@@ -11,24 +12,21 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 import vn.f19.contrast.dto.*;
-import vn.f19.contrast.entity.OtpEntity;
-import vn.f19.contrast.entity.UserAttribute;
-import vn.f19.contrast.entity.UserDevice;
-import vn.f19.contrast.entity.UserEntity;
+import vn.f19.contrast.entity.*;
 import vn.f19.contrast.enums.Role;
-import vn.f19.contrast.repository.OtpRepository;
-import vn.f19.contrast.repository.UserAttributeRepository;
-import vn.f19.contrast.repository.UserDeviceRepository;
-import vn.f19.contrast.repository.UserRepository;
+import vn.f19.contrast.repository.*;
+import vn.f19.contrast.util.MinioUtils;
+import vn.f19.contrast.util.PassCodeUtil;
 
 import java.time.LocalDate;
 import java.util.*;
 
 @Service
+@Slf4j
 public class UserService {
 
     @Autowired
@@ -55,6 +53,15 @@ public class UserService {
 
     @Autowired
     private UserDeviceRepository userDeviceRepository;
+
+    @Autowired
+    private UserPassCodeRepository userPassCodeRepository;
+
+    @Autowired
+    private MinioUtils minioUtils;
+
+    @Value("${minio.bucketName}")
+    private String bucketName;
 
     private String getFirstName(String fullName) {
         String[] nameParts = fullName.split(" ");
@@ -561,6 +568,147 @@ public class UserService {
         }
     }
 
+    public ResponseDto updateUserInfo(UpdateUserInfoRequest request) {
+        CurrentUserDto currentUser = authenticationFacade.getCurrentUser();
+        String userId = currentUser.getId();
+
+        try {
+            // Check if user exists
+            try {
+                keycloak.realm(realm).users().get(userId).toRepresentation();
+            } catch (NotFoundException e) {
+                return ResponseDto.error(404, "User not found");
+            }
+
+            // Create UserRepresentation for update
+            UserRepresentation userRep = new UserRepresentation();
+
+            // Set basic user information if provided
+            if (request.getEmail() != null) {
+                userRep.setEmail(request.getEmail());
+            }
+
+            if (request.getFullName() != null) {
+                userRep.setFirstName(getFirstName(request.getFullName()));
+                userRep.setLastName(getLastName(request.getFullName()));
+            }
+
+            // Update attributes
+            Map<String, List<String>> attributes = new HashMap<>();
+
+            if (request.getPhoneNumber() != null) {
+                attributes.put("phone", Collections.singletonList(request.getPhoneNumber()));
+            }
+
+            if (request.getGender() != null) {
+                attributes.put("gender", Collections.singletonList(request.getGender()));
+            }
+
+            if (request.getOccupation() != null) {
+                attributes.put("occupation", Collections.singletonList(request.getOccupation()));
+            }
+
+            // Only set attributes if there are updates
+            if (!attributes.isEmpty()) {
+                // Get existing attributes to preserve those not being updated
+                UserRepresentation existingUser = keycloak.realm(realm).users().get(userId).toRepresentation();
+                Map<String, List<String>> existingAttributes = existingUser.getAttributes();
+
+                // If existing attributes exist, preserve those not being updated
+                if (existingAttributes != null) {
+                    for (Map.Entry<String, List<String>> entry : existingAttributes.entrySet()) {
+                        if (!attributes.containsKey(entry.getKey())) {
+                            attributes.put(entry.getKey(), entry.getValue());
+                        }
+                    }
+                }
+
+                userRep.setAttributes(attributes);
+            }
+
+            // Update user in Keycloak
+            keycloak.realm(realm).users().get(userId).update(userRep);
+
+            return ResponseDto.success("Cập nhật user thành công");
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseDto.error("Error updating user: " + e.getMessage());
+        }
+    }
+
+    public ResponseDto updatePassCode(PassCodeRequestDTO passCodeRequestDTO) {
+        // Check if user exists
+        try {
+            CurrentUserDto currentUser = authenticationFacade.getCurrentUser();
+            String userId = currentUser.getId();
+
+            Optional<UserPassCodeEntity> userPassCodeEntityOptional = userPassCodeRepository.findByUserId(userId);
+            UserPassCodeEntity userPassCodeEntity;
+            if (userPassCodeEntityOptional.isPresent()) {
+                userPassCodeEntity = userPassCodeEntityOptional.get();
+            } else {
+                userPassCodeEntity = new UserPassCodeEntity();
+                userPassCodeEntity.setUserId(userId);
+            }
+
+            userPassCodeEntity.setPasscode(PassCodeUtil.hashPassword(passCodeRequestDTO.getPasscode()));
+            userPassCodeRepository.save(userPassCodeEntity);
+
+            return ResponseDto.success("Cập nhật passcode thành công");
+        } catch (NotFoundException e) {
+            return ResponseDto.error(404, "Không tìm thấy user");
+        }
+    }
+
+    public ResponseDto updateAvatarUrl(MultipartFile avatarFile) {
+        try {
+            CurrentUserDto currentUser = authenticationFacade.getCurrentUser();
+            String userId = currentUser.getId();
+
+            Optional<UserPassCodeEntity> userPassCodeEntityOptional = userPassCodeRepository.findByUserId(userId);
+            UserPassCodeEntity userPassCodeEntity;
+
+            if (userPassCodeEntityOptional.isPresent()) {
+                userPassCodeEntity = userPassCodeEntityOptional.get();
+            } else {
+                userPassCodeEntity = new UserPassCodeEntity();
+                userPassCodeEntity.setUserId(userId);
+            }
+
+            if (avatarFile != null && !avatarFile.isEmpty()) {
+                String imageUrl = uploadAvatarImage(avatarFile);
+                userPassCodeEntity.setAvatarUrl(imageUrl);
+            }
+
+            userPassCodeRepository.save(userPassCodeEntity);
+
+            return ResponseDto.success("Cập nhật avatar thành công");
+        } catch (Exception e) {
+            throw new RuntimeException("Không thể tạo sản phẩm: " + e.getMessage());
+        }
+    }
+
+    public ResponseDto verifyPassCode(PassCodeRequestDTO passCodeRequestDTO) {
+        try {
+            CurrentUserDto currentUser = authenticationFacade.getCurrentUser();
+            String userId = currentUser.getId();
+
+            UserPassCodeEntity userPassCodeEntity = userPassCodeRepository.findByUserId(userId)
+                    .orElseThrow(() -> new NotFoundException("Không tìm thấy user"));
+
+            String hashedPasscode = userPassCodeEntity.getPasscode();
+            boolean matchPassword = PassCodeUtil.matchPassword(passCodeRequestDTO.getPasscode(), hashedPasscode);
+
+            if (!matchPassword) {
+                return ResponseDto.error(400, "Passcode không hợp lệ");
+            }
+
+            return ResponseDto.success(true);
+        } catch (NotFoundException e) {
+            return ResponseDto.error(404, "Không tìm thấy user");
+        }
+    }
+
     public ResponseDto assignRoleToUser(String userId, AssignRoleRequest request) {
         try {
             // Check if user exists
@@ -629,5 +777,22 @@ public class UserService {
     public ResponseDto getDevices(String userId) {
         List<UserDevice> userDevices = userDeviceRepository.findByUserId(userId);
         return ResponseDto.success(userDevices.stream().filter(UserDevice::isActive).toList());
+    }
+
+    private String uploadAvatarImage(MultipartFile image) {
+        try {
+            // Generate unique filename
+            String originalFilename = image.getOriginalFilename();
+            String extension = originalFilename != null ? originalFilename.substring(originalFilename.lastIndexOf(".")) : ".jpg";
+            String filename = "users/" + UUID.randomUUID() + extension;
+
+            // Upload file to Minio
+            minioUtils.uploadFile(bucketName, image, filename, image.getContentType());
+
+            return filename;
+        } catch (Exception e) {
+            log.error("Error uploading avatar image: ", e);
+            throw new RuntimeException("Không thể tải lên hình ảnh: " + e.getMessage());
+        }
     }
 }
