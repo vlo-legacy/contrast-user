@@ -931,6 +931,17 @@ public class UserService {
         }
     }
 
+    public ResponseDto getAvatarUrl() {
+        CurrentUserDto currentUser = authenticationFacade.getCurrentUser();
+        String userId = currentUser.getId();
+
+        // Get user from our database
+        UserPassCodeEntity userPassCodeEntity = userPassCodeRepository.findByUserId(userId)
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy user"));
+
+        return ResponseDto.success(userPassCodeEntity.getAvatarUrl());
+    }
+
     public ResponseDto verifyPassCode(PassCodeRequestDTO passCodeRequestDTO) {
         try {
             CurrentUserDto currentUser = authenticationFacade.getCurrentUser();

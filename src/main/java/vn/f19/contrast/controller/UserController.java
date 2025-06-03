@@ -180,4 +180,17 @@ public class UserController {
                 ? ResponseEntity.ok(response)
                 : ResponseEntity.status(HttpStatus.valueOf(response.getCode())).body(response);
     }
+
+    @PostMapping("/avatar-url")
+    @Operation(summary = "Lấy thông tin avatar url",
+            description = "Lấy thông tin avatar url")
+    @ApiResponse(responseCode = "200", description = "Lấy thành công",
+            content = @Content(schema = @Schema(implementation = ResponseDto.class)))
+    public ResponseEntity<ResponseDto> getAvatarUrl() {
+        log.info("get avatar url request !");
+        ResponseDto response = userService.getAvatarUrl();
+        return response.getCode() == 200
+                ? ResponseEntity.ok(response)
+                : ResponseEntity.status(HttpStatus.valueOf(response.getCode())).body(response);
+    }
 }
