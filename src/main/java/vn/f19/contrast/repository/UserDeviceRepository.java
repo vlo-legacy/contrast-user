@@ -14,6 +14,8 @@ public interface UserDeviceRepository extends JpaRepository<UserDevice, Long> {
     Optional<UserDevice> findByUserIdAndDeviceId(String userId, String deviceId);
     
     List<UserDevice> findByUserId(String userId);
+
+    void deleteByUserId(String userId);
     
     List<UserDevice> findByUserIdAndActive(String userId, boolean active);
 } 

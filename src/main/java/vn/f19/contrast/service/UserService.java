@@ -589,16 +589,9 @@ public class UserService {
                 // Delete user devices if exist
                 userDeviceRepository.deleteByUserId(userId);
                 
-                // Delete user attributes if exist
-                userAttributeRepository.deleteByUserId(userId);
-                
-                // Delete user from our database if exists
-                userRepository.findById(userId).ifPresent(userRepository::delete);
-                
                 log.info("Deleted related user data for userId: {}", userId);
             } catch (Exception e) {
                 log.warn("Warning: Could not delete some related user data for userId: {}, error: {}", userId, e.getMessage());
-                // Continue with Keycloak deletion even if database cleanup fails
             }
 
             // Delete user from Keycloak
