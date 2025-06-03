@@ -18,6 +18,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import vn.f19.contrast.constant.Constant;
+import vn.f19.contrast.constant.Gender;
 import vn.f19.contrast.dto.*;
 import vn.f19.contrast.entity.*;
 import vn.f19.contrast.enums.Role;
@@ -133,7 +134,7 @@ public class UserService {
             attributes.put("phone", List.of(request.getPhoneNumber()));
             attributes.put("dateOfBirth", request.getDateOfBirth() != null ?
                     List.of(request.getDateOfBirth().toString()) : List.of(""));
-            attributes.put("gender", request.getGender() != null ? List.of(request.getGender()) : List.of(""));
+            attributes.put("gender", request.getGender() != null ? List.of(request.getGender().name()) : List.of(""));
             attributes.put("occupation", request.getOccupation() != null ? List.of(request.getOccupation()) : List.of(""));
             user.setAttributes(attributes);
 
@@ -141,6 +142,13 @@ public class UserService {
             Response response = keycloak.realm(realm).users().create(user);
             if (response.getStatus() >= 200 && response.getStatus() < 300) {
                 String userId = CreatedResponseUtil.getCreatedId(response);
+
+                // Initial default avatar
+                UserPassCodeEntity userPassCodeEntity = new UserPassCodeEntity();
+                userPassCodeEntity.setUserId(userId);
+                userPassCodeEntity.setAvatarUrl(getDefaultAvatarByGender(request.getGender()));
+
+                userPassCodeRepository.save(userPassCodeEntity);
 
                 // Add user to default group if needed
                 GroupRepresentation defaultGroup = keycloak.realm(realm).groups().groups("CUSTOMER", 0, 1).get(0);
@@ -208,7 +216,7 @@ public class UserService {
             attributes.put("storeID", List.of(request.getStoreID()));
             attributes.put("dateOfBirth", request.getDateOfBirth() != null ?
                     List.of(request.getDateOfBirth().toString()) : List.of(""));
-            attributes.put("gender", request.getGender() != null ? List.of(request.getGender()) : List.of(""));
+            attributes.put("gender", request.getGender() != null ? List.of(request.getGender().name()) : List.of(""));
             attributes.put("occupation", request.getOccupation() != null ? List.of(request.getOccupation()) : List.of(""));
             user.setAttributes(attributes);
 
@@ -872,7 +880,7 @@ public class UserService {
             }
 
             if (request.getGender() != null) {
-                attributes.put("gender", Collections.singletonList(request.getGender()));
+                attributes.put("gender", Collections.singletonList(request.getGender().name()));
             }
 
             if (request.getOccupation() != null) {
@@ -982,10 +990,12 @@ public class UserService {
         String userId = currentUser.getId();
 
         // Get user from our database
-        UserPassCodeEntity userPassCodeEntity = userPassCodeRepository.findByUserId(userId)
-                .orElseThrow(() -> new NotFoundException("Không tìm thấy user"));
-
-        return ResponseDto.success(userPassCodeEntity.getAvatarUrl());
+        Optional<UserPassCodeEntity> userPassCodeEntity = userPassCodeRepository.findByUserId(userId);
+        String urlAvatar = null;
+        if (userPassCodeEntity.isPresent()) {
+            urlAvatar = userPassCodeEntity.get().getAvatarUrl();
+        }
+        return ResponseDto.success(urlAvatar);
     }
 
     public ResponseDto verifyPassCode(PassCodeRequestDTO passCodeRequestDTO) {
@@ -1115,5 +1125,17 @@ public class UserService {
             log.error("Error uploading avatar image: ", e);
             throw new RuntimeException("Không thể tải lên hình ảnh: " + e.getMessage());
         }
+    }
+
+    private String getDefaultAvatarByGender (Gender gender) {
+        if (gender.equals(Gender.MALE)) {
+            return Constant.MINIO_PATH_CONFIG.DEFAULT_MALE_AVATAR;
+        }
+
+        if (gender.equals(Gender.FEMALE)) {
+            return Constant.MINIO_PATH_CONFIG.DEFAULT_FEMALE_AVATAR;
+        }
+
+        return Constant.MINIO_PATH_CONFIG.DEFAULT_OTHER_AVATAR;
     }
 }

@@ -7,6 +7,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import vn.f19.contrast.constant.Gender;
 
 @Getter
 @Setter
@@ -36,7 +37,7 @@ public class CreateUserRequest {
     private LocalDate dateOfBirth;
     
     @Schema(description = "Giới tính", example = "Nam")
-    private String gender;
+    private Gender gender;
     
     @Schema(description = "Mã cửa hàng (bắt buộc cho nhân viên)", example = "STORE001")
     private String storeID;
