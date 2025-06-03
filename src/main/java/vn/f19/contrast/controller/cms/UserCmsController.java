@@ -12,8 +12,10 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import vn.f19.contrast.dto.AssignRoleRequest;
+import vn.f19.contrast.dto.CreateUserRequest;
 import vn.f19.contrast.dto.QueryUserDTO;
 import vn.f19.contrast.dto.ResponseDto;
+import vn.f19.contrast.dto.UpdateUserRequest;
 import vn.f19.contrast.enums.Role;
 import vn.f19.contrast.service.UserService;
 
@@ -67,6 +69,62 @@ public class UserCmsController {
         }
 
         ResponseDto response = userService.queryUsersWithResponse(queryDTO);
+        return response.getCode() == 200
+                ? ResponseEntity.ok(response)
+                : ResponseEntity.status(HttpStatus.valueOf(response.getCode())).body(response);
+    }
+
+    @PostMapping
+    @Operation(summary = "Tạo tài khoản nhân viên",
+            description = "Tạo tài khoản người dùng mới với vai trò EMPLOYEE")
+    @ApiResponse(responseCode = "200", description = "Tạo nhân viên thành công",
+            content = @Content(schema = @Schema(implementation = ResponseDto.class)))
+    @ApiResponse(responseCode = "400", description = "Lỗi khi tạo nhân viên")
+    public ResponseEntity<ResponseDto> createEmployee(
+            @RequestBody CreateUserRequest request) {
+        
+        log.info("Create employee request received for phoneNumber: {}, fullName: {}, email: {}",
+                request.getPhoneNumber(), request.getFullName(), request.getEmail());
+
+        ResponseDto response = userService.createEmployee(request);
+        return response.getCode() == 200
+                ? ResponseEntity.ok(response)
+                : ResponseEntity.status(HttpStatus.valueOf(response.getCode())).body(response);
+    }
+
+    @GetMapping("/{userId}")
+    @Operation(summary = "Lấy thông tin chi tiết nhân viên",
+            description = "Lấy thông tin chi tiết của một nhân viên theo ID")
+    @ApiResponse(responseCode = "200", description = "Lấy thông tin nhân viên thành công",
+            content = @Content(schema = @Schema(implementation = ResponseDto.class)))
+    @ApiResponse(responseCode = "404", description = "Không tìm thấy nhân viên")
+    @ApiResponse(responseCode = "400", description = "Người dùng không phải là nhân viên")
+    public ResponseEntity<ResponseDto> getEmployeeDetail(
+            @PathVariable String userId) {
+        
+        log.info("Get employee detail request received for userId: {}", userId);
+
+        ResponseDto response = userService.getEmployeeDetail(userId);
+        return response.getCode() == 200
+                ? ResponseEntity.ok(response)
+                : ResponseEntity.status(HttpStatus.valueOf(response.getCode())).body(response);
+    }
+
+    @PutMapping("/{userId}")
+    @Operation(summary = "Cập nhật thông tin nhân viên",
+            description = "Cập nhật thông tin của một nhân viên theo ID")
+    @ApiResponse(responseCode = "200", description = "Cập nhật nhân viên thành công",
+            content = @Content(schema = @Schema(implementation = ResponseDto.class)))
+    @ApiResponse(responseCode = "404", description = "Không tìm thấy nhân viên")
+    @ApiResponse(responseCode = "400", description = "Lỗi khi cập nhật nhân viên")
+    public ResponseEntity<ResponseDto> updateEmployee(
+            @PathVariable String userId,
+            @RequestBody UpdateUserRequest request) {
+        
+        log.info("Update employee request received for userId: {}, phoneNumber: {}, fullName: {}",
+                userId, request.getPhoneNumber(), request.getFullName());
+
+        ResponseDto response = userService.updateEmployee(userId, request);
         return response.getCode() == 200
                 ? ResponseEntity.ok(response)
                 : ResponseEntity.status(HttpStatus.valueOf(response.getCode())).body(response);

@@ -33,6 +33,9 @@ public class UpdateUserRequest {
     @Schema(description = "Giới tính của người dùng", example = "Nam")
     private String gender;
     
+    @Schema(description = "Mã cửa hàng (dành cho nhân viên)", example = "STORE001")
+    private String storeID;
+    
     @Schema(description = "Mật khẩu mới (không bắt buộc)", example = "matkhaumoi123")
     private String password;
     
