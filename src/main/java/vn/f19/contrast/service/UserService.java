@@ -153,6 +153,174 @@ public class UserService {
         }
     }
 
+    public ResponseDto createEmployee(CreateUserRequest request) {
+        try {
+            // Validate request
+            if (request.getPhoneNumber() == null || request.getPhoneNumber().isEmpty()) {
+                return ResponseDto.error("Số điện thoại không được để trống");
+            }
+
+            if (request.getPassword() == null || request.getPassword().isEmpty()) {
+                return ResponseDto.error("Mật khẩu không được để trống");
+            }
+
+            if (request.getFullName() == null || request.getFullName().isEmpty()) {
+                return ResponseDto.error("Họ tên không được để trống");
+            }
+
+            // Validate storeID for employee (required)
+            if (request.getStoreID() == null || request.getStoreID().isEmpty()) {
+                return ResponseDto.error("Mã cửa hàng không được để trống");
+            }
+
+            // Check if user exists with this phone number
+            List<UserRepresentation> existingUsers = keycloak.realm(realm).users().searchByAttributes("phone:" + request.getPhoneNumber());
+            if (!existingUsers.isEmpty()) {
+                return ResponseDto.error("Số điện thoại đã được đăng ký");
+            }
+
+            // Create user
+            CredentialRepresentation credential = new CredentialRepresentation();
+            credential.setType(CredentialRepresentation.PASSWORD);
+            credential.setValue(request.getPassword());
+            credential.setTemporary(false);
+
+            UserRepresentation user = new UserRepresentation();
+            // Use phone number as username for simplicity
+            user.setUsername(request.getPhoneNumber());
+            user.setFirstName(getFirstName(request.getFullName()));
+            user.setLastName(getLastName(request.getFullName()));
+            user.setEnabled(true);
+            user.setCredentials(List.of(credential));
+
+            // Set email if provided  
+            if (request.getEmail() != null && !request.getEmail().isEmpty()) {
+                user.setEmail(request.getEmail());
+                user.setEmailVerified(false);
+            }
+
+            // Set attributes
+            Map<String, List<String>> attributes = new HashMap<>();
+            attributes.put("phone", List.of(request.getPhoneNumber()));
+            attributes.put("storeID", List.of(request.getStoreID()));
+            attributes.put("dateOfBirth", request.getDateOfBirth() != null ?
+                    List.of(request.getDateOfBirth().toString()) : List.of(""));
+            attributes.put("gender", request.getGender() != null ? List.of(request.getGender()) : List.of(""));
+            attributes.put("occupation", request.getOccupation() != null ? List.of(request.getOccupation()) : List.of(""));
+            user.setAttributes(attributes);
+
+            // Create user in Keycloak
+            Response response = keycloak.realm(realm).users().create(user);
+            if (response.getStatus() >= 200 && response.getStatus() < 300) {
+                String userId = CreatedResponseUtil.getCreatedId(response);
+
+                // Add user to EMPLOYEE group instead of CUSTOMER
+                try {
+                    GroupRepresentation employeeGroup = keycloak.realm(realm).groups().groups("EMPLOYEE", 0, 1).get(0);
+                    keycloak.realm(realm).users().get(userId).joinGroup(employeeGroup.getId());
+                    log.info("User {} successfully added to EMPLOYEE group", userId);
+                } catch (Exception e) {
+                    log.error("Failed to add user to EMPLOYEE group: {}", e.getMessage());
+                    // Don't fail the entire operation, just log the error
+                }
+
+                return ResponseDto.success("Tạo nhân viên thành công!");
+            } else {
+                return ResponseDto.error("Lỗi tạo nhân viên: " + response.getStatusInfo().getReasonPhrase());
+            }
+        } catch (Exception e) {
+            log.error("Error creating employee: {}", e.getMessage(), e);
+            return ResponseDto.error("Lỗi: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Get employee detail by user ID
+     * Validates that the user is actually an employee
+     *
+     * @param userId The ID of the employee to retrieve
+     * @return ResponseDto containing employee information or error message
+     */
+    public ResponseDto getEmployeeDetail(String userId) {
+        try {
+            // Check if user exists
+            UserRepresentation userRep;
+            try {
+                userRep = keycloak.realm(realm).users().get(userId).toRepresentation();
+            } catch (NotFoundException e) {
+                return ResponseDto.error(404, "Không tìm thấy người dùng");
+            }
+
+            // Check if user is in EMPLOYEE group
+            List<GroupRepresentation> userGroups = keycloak.realm(realm).users().get(userId).groups();
+            boolean isEmployee = userGroups.stream()
+                    .anyMatch(group -> "EMPLOYEE".equals(group.getName()));
+
+            if (!isEmployee) {
+                return ResponseDto.error(400, "Người dùng không phải là nhân viên");
+            }
+
+            // Convert to UserDTO
+            UserDTO userDTO = convertToUserDTO(userRep);
+
+            // Get user role
+            Role role = getUserRole(userId);
+            userDTO.setRole(role);
+
+            return ResponseDto.success(userDTO);
+        } catch (Exception e) {
+            log.error("Error getting employee detail for userId: {}", userId, e);
+            return ResponseDto.error("Lỗi khi lấy thông tin nhân viên: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Update employee information
+     * Validates that the user is actually an employee and updates their information
+     *
+     * @param userId  The ID of the employee to update
+     * @param request The update request containing the new employee information
+     * @return ResponseDto indicating success or failure
+     */
+    public ResponseDto updateEmployee(String userId, UpdateUserRequest request) {
+        try {
+            // Check if user exists
+            UserRepresentation userRep;
+            try {
+                userRep = keycloak.realm(realm).users().get(userId).toRepresentation();
+            } catch (NotFoundException e) {
+                return ResponseDto.error(404, "Không tìm thấy người dùng");
+            }
+
+            // Check if user is in EMPLOYEE group
+            List<GroupRepresentation> userGroups = keycloak.realm(realm).users().get(userId).groups();
+            boolean isEmployee = userGroups.stream()
+                    .anyMatch(group -> "EMPLOYEE".equals(group.getName()));
+
+            if (!isEmployee) {
+                return ResponseDto.error(400, "Người dùng không phải là nhân viên");
+            }
+
+            // Validate storeID if provided (should not be empty for employees)
+            if (request.getStoreID() != null && request.getStoreID().trim().isEmpty()) {
+                return ResponseDto.error(400, "Mã cửa hàng không được để trống cho nhân viên");
+            }
+
+            // Use the existing updateUser method which now handles storeID
+            ResponseDto updateResult = updateUser(userId, request);
+            
+            if (updateResult.getCode() == 200) {
+                return ResponseDto.success("Cập nhật thông tin nhân viên thành công");
+            } else {
+                return updateResult;
+            }
+
+        } catch (Exception e) {
+            log.error("Error updating employee for userId: {}", userId, e);
+            return ResponseDto.error("Lỗi khi cập nhật thông tin nhân viên: " + e.getMessage());
+        }
+    }
+
     private Role getUserRole(String userId) {
         try {
             // Get current user's authentication
@@ -256,6 +424,12 @@ public class UserService {
             userDTO.setGender(user.getGender());
             userDTO.setDateOfBirth(user.getDateOfBirth());
 
+            // Get storeID from Keycloak attributes if available
+            Map<String, List<String>> keycloakAttributes = userRep.getAttributes();
+            if (keycloakAttributes != null && keycloakAttributes.containsKey("storeID")) {
+                userDTO.setStoreID(keycloakAttributes.get("storeID").get(0));
+            }
+
             // Get user role
             Role role = getUserRole(userId);
             userDTO.setRole(role);
@@ -318,6 +492,10 @@ public class UserService {
 
                 if (attributeMap.containsKey("gender")) {
                     dto.setGender(attributeMap.get("gender"));
+                }
+
+                if (attributeMap.containsKey("storeID")) {
+                    dto.setStoreID(attributeMap.get("storeID"));
                 }
 
                 if (attributeMap.containsKey("dateOfBirth") && !attributeMap.get("dateOfBirth").isEmpty()) {
@@ -395,6 +573,9 @@ public class UserService {
             }
             if (attributes.containsKey("gender")) {
                 dto.setGender(attributes.get("gender").get(0));
+            }
+            if (attributes.containsKey("storeID")) {
+                dto.setStoreID(attributes.get("storeID").get(0));
             }
             if (attributes.containsKey("dateOfBirth") && !attributes.get("dateOfBirth").get(0).isEmpty()) {
                 try {
@@ -485,6 +666,10 @@ public class UserService {
 
             if (request.getDateOfBirth() != null) {
                 attributes.put("dateOfBirth", Collections.singletonList(request.getDateOfBirth().toString()));
+            }
+
+            if (request.getStoreID() != null) {
+                attributes.put("storeID", Collections.singletonList(request.getStoreID()));
             }
 
             // Only set attributes if there are updates

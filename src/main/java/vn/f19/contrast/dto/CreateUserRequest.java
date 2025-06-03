@@ -38,6 +38,9 @@ public class CreateUserRequest {
     @Schema(description = "Giới tính", example = "Nam")
     private String gender;
     
+    @Schema(description = "Mã cửa hàng (bắt buộc cho nhân viên)", example = "STORE001")
+    private String storeID;
+    
     @Schema(description = "Mã OTP xác thực (nếu có)", example = "123456")
     private String otpCode;
 } 
