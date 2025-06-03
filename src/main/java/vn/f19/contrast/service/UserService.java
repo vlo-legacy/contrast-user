@@ -372,6 +372,41 @@ public class UserService {
         }
     }
 
+    /**
+     * Get role for a specific user by their ID from Keycloak
+     * This method queries Keycloak directly to get the user's assigned roles
+     * 
+     * @param userId The ID of the user to get roles for
+     * @return Role enum value or null if no role found
+     */
+    private Role getUserRoleById(String userId) {
+        try {
+            // Get user's groups from Keycloak
+            List<GroupRepresentation> userGroups = keycloak.realm(realm).users().get(userId).groups();
+
+            if (userGroups == null || userGroups.isEmpty()) {
+                return null;
+            }
+
+            // Check for group membership and map to Role enum
+            for (GroupRepresentation group : userGroups) {
+                String groupName = group.getName();
+                try {
+                    // Try to match group name with Role enum
+                    return Role.valueOf(groupName);
+                } catch (IllegalArgumentException e) {
+                    // Group name doesn't match any in our enum, continue checking others
+                }
+            }
+
+            // No matching role found
+            return null;
+        } catch (Exception e) {
+            log.error("Error getting role for user {}: {}", userId, e.getMessage());
+            return null;
+        }
+    }
+
     public ResponseDto getCurrentUserInfo() {
         try {
             // Get current user from the authentication facade
@@ -515,7 +550,7 @@ public class UserService {
                 }
 
                 // Get user role
-                Role role = getUserRole(user.getId());
+                Role role = getUserRoleById(user.getId());
                 dto.setRole(role);
 
                 userDTOs.add(dto);
