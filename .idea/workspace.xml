@@ -4,8 +4,21 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="8f7c5488-5240-4729-b188-603aa9c14cfc" name="Changes" comment=" sendOtp">
+    <list default="true" id="8f7c5488-5240-4729-b188-603aa9c14cfc" name="Changes" comment="phan quyen api">
+      <change afterPath="$PROJECT_DIR$/src/main/java/vn/f19/contrast/config/AuditorAwareImpl.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/vn/f19/contrast/config/JpaConfig.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/vn/f19/contrast/dto/PassCodeRequestDTO.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/vn/f19/contrast/dto/UpdatePwdRequestDTO.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/vn/f19/contrast/dto/UpdateUserInfoRequest.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/vn/f19/contrast/entity/UserPassCodeEntity.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/vn/f19/contrast/repository/UserPassCodeRepository.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/vn/f19/contrast/util/MinioUtils.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/vn/f19/contrast/util/PassCodeUtil.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/pom.xml" beforeDir="false" afterPath="$PROJECT_DIR$/pom.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/vn/f19/contrast/controller/UserController.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/vn/f19/contrast/controller/UserController.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/vn/f19/contrast/service/UserService.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/vn/f19/contrast/service/UserService.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/resources/application.yml" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/application.yml" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -21,6 +34,11 @@
     </option>
   </component>
   <component name="Git.Settings">
+    <option name="RECENT_BRANCH_BY_REPOSITORY">
+      <map>
+        <entry key="$PROJECT_DIR$" value="dev" />
+      </map>
+    </option>
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
   </component>
   <component name="GitLabMergeRequestFiltersHistory">{
@@ -55,6 +73,7 @@
   <component name="PropertiesComponent"><![CDATA[{
   "keyToString": {
     "Application.Unnamed.executor": "Debug",
+    "Maven.contrast-user [clean,compile,install].executor": "Run",
     "Notification.DisplayName-DoNotAsk-DatabaseConfigFileWatcher.found": "Database connection parameters found",
     "Notification.DoNotAsk-DatabaseConfigFileWatcher.found": "true",
     "RequestMappingsPanelOrder0": "0",
@@ -63,7 +82,8 @@
     "RequestMappingsPanelWidth1": "75",
     "RunOnceActivity.ShowReadmeOnStart": "true",
     "RunOnceActivity.git.unshallow": "true",
-    "git-widget-placeholder": "dev",
+    "Spring Boot.ContrastApplication.executor": "Debug",
+    "git-widget-placeholder": "feat/#/update-user-info",
     "ignore.virus.scanning.warn.message": "true",
     "node.js.detected.package.eslint": "true",
     "node.js.selected.package.eslint": "(autodetect)",
@@ -72,7 +92,12 @@
     "vue.rearranger.settings.migration": "true"
   }
 }]]></component>
-  <component name="RunManager" selected="Application.Unnamed">
+  <component name="RecentsManager">
+    <key name="CopyClassDialog.RECENTS_KEY">
+      <recent name="vn.f19.contrast.util" />
+    </key>
+  </component>
+  <component name="RunManager" selected="Spring Boot.ContrastApplication">
     <configuration name="Unnamed" type="Application" factoryName="Application" nameIsGenerated="true">
       <option name="MAIN_CLASS_NAME" value="vn.f19.contrast.ContrastApplication" />
       <module name="contrast-user" />
@@ -235,25 +260,5 @@
     <MESSAGE value="valid sendOtp" />
     <MESSAGE value=" sendOtp" />
     <option name="LAST_COMMIT_MESSAGE" value=" sendOtp" />
-  </component>
-  <component name="XDebuggerManager">
-    <breakpoint-manager>
-      <breakpoints>
-        <line-breakpoint enabled="true" type="java-method">
-          <url>file://$PROJECT_DIR$/src/main/java/vn/f19/contrast/service/UserService.java</url>
-          <line>148</line>
-          <properties class="vn.f19.contrast.service.UserService" method="getUserRole">
-            <option name="EMULATED" value="true" />
-            <option name="WATCH_EXIT" value="false" />
-          </properties>
-          <option name="timeStamp" value="1" />
-        </line-breakpoint>
-        <line-breakpoint enabled="true" type="java-line">
-          <url>file://$PROJECT_DIR$/src/main/java/vn/f19/contrast/service/UserService.java</url>
-          <line>163</line>
-          <option name="timeStamp" value="2" />
-        </line-breakpoint>
-      </breakpoints>
-    </breakpoint-manager>
   </component>
 </project>

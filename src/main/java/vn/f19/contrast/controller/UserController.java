@@ -4,14 +4,17 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 import vn.f19.contrast.dto.*;
 import vn.f19.contrast.enums.Role;
 import vn.f19.contrast.service.UserService;
@@ -108,6 +111,56 @@ public class UserController {
     public ResponseEntity<ResponseDto> getAll(@PageableDefault Pageable pageable) {
         log.info("Get all user!");
         ResponseDto response = userService.getAll(pageable);
+        return response.getCode() == 200
+                ? ResponseEntity.ok(response)
+                : ResponseEntity.status(HttpStatus.valueOf(response.getCode())).body(response);
+    }
+
+    @PatchMapping("/passcode")
+    @Operation(summary = "Cập nhật pass-code",
+            description = "Cập nhật pass-code")
+    @ApiResponse(responseCode = "200", description = "Lấy thành công",
+            content = @Content(schema = @Schema(implementation = ResponseDto.class)))
+    public ResponseEntity<ResponseDto> updatePassCode(@Valid @RequestBody PassCodeRequestDTO passCodeRequestDTO) {
+        log.info("update pass code request !");
+        ResponseDto response = userService.updatePassCode(passCodeRequestDTO);
+        return response.getCode() == 200
+                ? ResponseEntity.ok(response)
+                : ResponseEntity.status(HttpStatus.valueOf(response.getCode())).body(response);
+    }
+
+    @PostMapping("/verify-passcode")
+    @Operation(summary = "Cập nhật pass-code",
+            description = "Cập nhật pass-code")
+    @ApiResponse(responseCode = "200", description = "Lấy thành công",
+            content = @Content(schema = @Schema(implementation = ResponseDto.class)))
+    public ResponseEntity<ResponseDto> verifyPassCode(@Valid @RequestBody PassCodeRequestDTO passCodeRequestDTO) {
+        log.info("verify pass code request !");
+        ResponseDto response = userService.verifyPassCode(passCodeRequestDTO);
+        return response.getCode() == 200
+                ? ResponseEntity.ok(response)
+                : ResponseEntity.status(HttpStatus.valueOf(response.getCode())).body(response);
+    }
+
+    @PostMapping("/update-info")
+    @Operation(summary = "Cập nhật user info",
+            description = "Cập nhật user info")
+    @ApiResponse(responseCode = "200", description = "Lấy thành công",
+            content = @Content(schema = @Schema(implementation = ResponseDto.class)))
+    public ResponseEntity<ResponseDto> updateUserInfo(@Valid @RequestBody UpdateUserInfoRequest updateUserInfoRequest) {
+        log.info("update user info request !");
+        ResponseDto response = userService.updateUserInfo(updateUserInfoRequest);
+        return response.getCode() == 200
+                ? ResponseEntity.ok(response)
+                : ResponseEntity.status(HttpStatus.valueOf(response.getCode())).body(response);
+    }
+
+    @PostMapping(value = "/avatar-image", consumes = { MediaType.MULTIPART_FORM_DATA_VALUE })
+    @Operation(summary = "Cập nhật ảnh đại diện", description = "Cập nhật ảnh đại diện zalo")
+    public ResponseEntity<ResponseDto> updateAvatar(
+            @RequestParam(value = "image", required = false) MultipartFile image) {
+        log.info("update avatar request !");
+        ResponseDto response = userService.updateAvatarUrl(image);
         return response.getCode() == 200
                 ? ResponseEntity.ok(response)
                 : ResponseEntity.status(HttpStatus.valueOf(response.getCode())).body(response);
