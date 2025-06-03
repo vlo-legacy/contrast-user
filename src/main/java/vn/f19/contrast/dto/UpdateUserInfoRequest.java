@@ -5,6 +5,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import vn.f19.contrast.constant.Gender;
 
 @Getter
 @Setter
@@ -25,5 +26,5 @@ public class UpdateUserInfoRequest {
     private String email;
 
     @Schema(description = "Giới tính của người dùng", example = "Nam")
-    private String gender;
+    private Gender gender;
 }

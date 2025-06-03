@@ -26,5 +26,16 @@ public class Constant {
 
     public static class MINIO_PATH_CONFIG {
         public static final String AVATAR_USER = "users/";
+        public static final String AVATAR_DEFAULT_PATH = "users/default-avatar";
+
+        public static final String DEFAULT_MALE_AVATAR = AVATAR_DEFAULT_PATH + "/" + DEFAULT_AVATAR.NAM + ".png";
+        public static final String DEFAULT_FEMALE_AVATAR = AVATAR_DEFAULT_PATH + "/" + DEFAULT_AVATAR.NU + ".png";
+        public static final String DEFAULT_OTHER_AVATAR = AVATAR_DEFAULT_PATH + "/" + DEFAULT_AVATAR.KHAC + ".png";
+    }
+
+    public static class DEFAULT_AVATAR {
+        public static final String NAM = "avatar-nam";
+        public static final String NU = "avatar-nu";
+        public static final String KHAC = "avatar-khac";
     }
 }
