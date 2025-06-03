@@ -21,7 +21,6 @@ import vn.f19.contrast.constant.Constant;
 import vn.f19.contrast.dto.*;
 import vn.f19.contrast.entity.*;
 import vn.f19.contrast.enums.Role;
-import vn.f19.contrast.exception.ConflictException;
 import vn.f19.contrast.repository.*;
 import vn.f19.contrast.util.MinioUtils;
 import vn.f19.contrast.util.PassCodeUtil;
@@ -869,7 +868,7 @@ public class UserService {
             } catch (ClientErrorException e) {
                 if (e.getResponse().getStatus() == 409) {
                     // Xử lý lỗi trùng email hoặc số điện thoại
-                    throw new ConflictException("Email hoặc số điện thoại đã tồn tại.");
+                    return ResponseDto.error(409, "Email hoặc số điện thoại đã tồn tại.");
                 } else {
                     // Xử lý lỗi khác
                     return ResponseDto.error("Lỗi cập nhật user: " + e.getMessage());
