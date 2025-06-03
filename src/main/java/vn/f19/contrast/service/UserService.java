@@ -3,6 +3,7 @@ package vn.f19.contrast.service;
 import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.core.Response;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.ObjectUtils;
 import org.keycloak.admin.client.CreatedResponseUtil;
 import org.keycloak.admin.client.Keycloak;
 import org.keycloak.representations.idm.*;
@@ -15,6 +16,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
+import vn.f19.contrast.constant.Constant;
 import vn.f19.contrast.dto.*;
 import vn.f19.contrast.entity.*;
 import vn.f19.contrast.enums.Role;
@@ -245,6 +247,9 @@ public class UserService {
                 userOpt = Optional.of(user);
             }
 
+            // Get url avatar
+            Optional<UserPassCodeEntity> userPassCodeEntity = userPassCodeRepository.findByUserId(userId);
+
             UserEntity user = userOpt.get();
             UserDTO userDTO = new UserDTO();
             userDTO.setId(user.getId());
@@ -255,6 +260,8 @@ public class UserService {
             userDTO.setOccupation(user.getOccupation());
             userDTO.setGender(user.getGender());
             userDTO.setDateOfBirth(user.getDateOfBirth());
+
+            userDTO.setAvatarUrl(userPassCodeEntity.map(UserPassCodeEntity::getAvatarUrl).orElse(null));
 
             // Get user role
             Role role = getUserRole(userId);
@@ -585,10 +592,10 @@ public class UserService {
             try {
                 // Delete user passcode if exists
                 userPassCodeRepository.findByUserId(userId).ifPresent(userPassCodeRepository::delete);
-                
+
                 // Delete user devices if exist
                 userDeviceRepository.deleteByUserId(userId);
-                
+
                 log.info("Deleted related user data for userId: {}", userId);
             } catch (Exception e) {
                 log.warn("Warning: Could not delete some related user data for userId: {}, error: {}", userId, e.getMessage());
@@ -713,6 +720,14 @@ public class UserService {
 
             if (userPassCodeEntityOptional.isPresent()) {
                 userPassCodeEntity = userPassCodeEntityOptional.get();
+
+                if (ObjectUtils.isNotEmpty(userPassCodeEntity.getAvatarUrl())) {
+                    try {
+                        minioUtils.removeFile(bucketName, userPassCodeEntity.getAvatarUrl());
+                    } catch (Exception e) {
+                        log.error("Lỗi khi xóa ảnh cũ: {}", e.getMessage());
+                    }
+                }
             } else {
                 userPassCodeEntity = new UserPassCodeEntity();
                 userPassCodeEntity.setUserId(userId);
@@ -723,9 +738,9 @@ public class UserService {
                 userPassCodeEntity.setAvatarUrl(imageUrl);
             }
 
-            userPassCodeRepository.save(userPassCodeEntity);
+            userPassCodeEntity = userPassCodeRepository.save(userPassCodeEntity);
 
-            return ResponseDto.success("Cập nhật avatar thành công");
+            return ResponseDto.success(new UpdateAvatarResDTO(userPassCodeEntity.getAvatarUrl()));
         } catch (Exception e) {
             throw new RuntimeException("Không thể tạo sản phẩm: " + e.getMessage());
         }
@@ -824,10 +839,31 @@ public class UserService {
 
     private String uploadAvatarImage(MultipartFile image) {
         try {
+            CurrentUserDto currentUser = authenticationFacade.getCurrentUser();
+            String userId = currentUser.getId();
+
+            Optional<UserPassCodeEntity> userPassCodeOptional = userPassCodeRepository.findByUserId(userId);
+            UserPassCodeEntity userPassCodeEntity;
+
+            if (userPassCodeOptional.isPresent()) {
+                userPassCodeEntity = userPassCodeOptional.get();
+
+                if (ObjectUtils.isNotEmpty(userPassCodeEntity.getAvatarUrl())) {
+                    try {
+                        minioUtils.removeFile(bucketName, userPassCodeEntity.getAvatarUrl());
+                    } catch (Exception e) {
+                        log.error("Lỗi khi xóa ảnh cũ: {}", e.getMessage());
+                    }
+                }
+            } else {
+                userPassCodeEntity = new UserPassCodeEntity();
+                userPassCodeEntity.setUserId(userId);
+            }
+
             // Generate unique filename
             String originalFilename = image.getOriginalFilename();
             String extension = originalFilename != null ? originalFilename.substring(originalFilename.lastIndexOf(".")) : ".jpg";
-            String filename = "users/" + UUID.randomUUID() + extension;
+            String filename = Constant.MINIO_PATH_CONFIG.AVATAR_USER + UUID.randomUUID() + extension;
 
             // Upload file to Minio
             minioUtils.uploadFile(bucketName, image, filename, image.getContentType());

@@ -24,4 +24,7 @@ public class Constant {
         public static final String TABLE_DATA = "Data";
     }
 
+    public static class MINIO_PATH_CONFIG {
+        public static final String AVATAR_USER = "users/";
+    }
 }
