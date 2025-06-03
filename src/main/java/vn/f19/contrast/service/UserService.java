@@ -1,5 +1,6 @@
 package vn.f19.contrast.service;
 
+import jakarta.ws.rs.ClientErrorException;
 import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.core.Response;
 import lombok.extern.slf4j.Slf4j;
@@ -20,6 +21,7 @@ import vn.f19.contrast.constant.Constant;
 import vn.f19.contrast.dto.*;
 import vn.f19.contrast.entity.*;
 import vn.f19.contrast.enums.Role;
+import vn.f19.contrast.exception.ConflictException;
 import vn.f19.contrast.repository.*;
 import vn.f19.contrast.util.MinioUtils;
 import vn.f19.contrast.util.PassCodeUtil;
@@ -861,8 +863,18 @@ public class UserService {
                 userRep.setAttributes(attributes);
             }
 
-            // Update user in Keycloak
-            keycloak.realm(realm).users().get(userId).update(userRep);
+            try {
+                // Update user in Keycloak
+                keycloak.realm(realm).users().get(userId).update(userRep);
+            } catch (ClientErrorException e) {
+                if (e.getResponse().getStatus() == 409) {
+                    // Xử lý lỗi trùng email hoặc số điện thoại
+                    throw new ConflictException("Email hoặc số điện thoại đã tồn tại.");
+                } else {
+                    // Xử lý lỗi khác
+                    return ResponseDto.error("Lỗi cập nhật user: " + e.getMessage());
+                }
+            }
 
             return ResponseDto.success("Cập nhật user thành công");
         } catch (Exception e) {
