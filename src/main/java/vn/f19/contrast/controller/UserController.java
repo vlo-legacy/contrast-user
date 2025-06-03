@@ -103,6 +103,21 @@ public class UserController {
                 : ResponseEntity.status(HttpStatus.valueOf(response.getCode())).body(response);
     }
 
+    @DeleteMapping("/current")
+    @Operation(summary = "Xóa người dùng hiện tại",
+            description = "Xóa tài khoản của người dùng đang đăng nhập khỏi hệ thống Keycloak")
+    @ApiResponse(responseCode = "200", description = "Xóa thành công",
+            content = @Content(schema = @Schema(implementation = ResponseDto.class)))
+    @ApiResponse(responseCode = "404", description = "Không tìm thấy người dùng")
+    @ApiResponse(responseCode = "400", description = "Lỗi khi xóa tài khoản")
+    public ResponseEntity<ResponseDto> deleteCurrentUser() {
+        log.info("Delete current user request received");
+        ResponseDto response = userService.deleteCurrentUser();
+        return response.getCode() == 200
+                ? ResponseEntity.ok(response)
+                : ResponseEntity.status(HttpStatus.valueOf(response.getCode())).body(response);
+    }
+
     @GetMapping("/all")
     @Operation(summary = "Tất cả người dùng",
             description = "Lấy tất cả người dùng")

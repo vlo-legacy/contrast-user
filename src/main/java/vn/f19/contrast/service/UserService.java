@@ -568,6 +568,56 @@ public class UserService {
         }
     }
 
+    public ResponseDto deleteCurrentUser() {
+        try {
+            // Get current user from the authentication facade
+            CurrentUserDto currentUser = authenticationFacade.getCurrentUser();
+            String userId = currentUser.getId();
+
+            // Check if user exists
+            try {
+                keycloak.realm(realm).users().get(userId).toRepresentation();
+            } catch (NotFoundException e) {
+                return ResponseDto.error(404, "Không tìm thấy người dùng hiện tại");
+            }
+
+            // Delete related data from our database first
+            try {
+                // Delete user passcode if exists
+                userPassCodeRepository.findByUserId(userId).ifPresent(userPassCodeRepository::delete);
+                
+                // Delete user devices if exist
+                userDeviceRepository.deleteByUserId(userId);
+                
+                // Delete user attributes if exist
+                userAttributeRepository.deleteByUserId(userId);
+                
+                // Delete user from our database if exists
+                userRepository.findById(userId).ifPresent(userRepository::delete);
+                
+                log.info("Deleted related user data for userId: {}", userId);
+            } catch (Exception e) {
+                log.warn("Warning: Could not delete some related user data for userId: {}, error: {}", userId, e.getMessage());
+                // Continue with Keycloak deletion even if database cleanup fails
+            }
+
+            // Delete user from Keycloak
+            Response response = keycloak.realm(realm).users().delete(userId);
+
+            if (response.getStatus() >= 200 && response.getStatus() < 300) {
+                log.info("Successfully deleted current user with userId: {}", userId);
+                return ResponseDto.success("Xóa tài khoản thành công");
+            } else {
+                return ResponseDto.error("Không thể xóa tài khoản: " + response.getStatusInfo().getReasonPhrase());
+            }
+        } catch (NotFoundException e) {
+            return ResponseDto.error(404, "Không tìm thấy người dùng hiện tại");
+        } catch (Exception e) {
+            log.error("Error deleting current user", e);
+            return ResponseDto.error("Lỗi khi xóa tài khoản: " + e.getMessage());
+        }
+    }
+
     public ResponseDto updateUserInfo(UpdateUserInfoRequest request) {
         CurrentUserDto currentUser = authenticationFacade.getCurrentUser();
         String userId = currentUser.getId();
