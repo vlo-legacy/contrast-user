@@ -42,6 +42,9 @@ public class UserDTO {
 	@Schema(description = "Vai trò của người dùng")
 	private Role role;
 
+	@Schema(description = "Ảnh đại diện")
+	private String avatarUrl;
+
 	public Role getRole() {
 		return role;
 	}
