@@ -181,7 +181,7 @@ public class UserController {
                 : ResponseEntity.status(HttpStatus.valueOf(response.getCode())).body(response);
     }
 
-    @PostMapping("/avatar-url")
+    @GetMapping("/avatar-url")
     @Operation(summary = "Lấy thông tin avatar url",
             description = "Lấy thông tin avatar url")
     @ApiResponse(responseCode = "200", description = "Lấy thành công",
