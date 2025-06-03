@@ -64,3 +64,9 @@ app:
     daily-limit:
       per-phone: 10
       global: 1000
+
+minio:
+  url: http://192.168.24.101:9000
+  accessKey: 600cMQlpE1fE98Ffrzik
+  secretKey: Adt3yLmaSgww76PCUVit1tIwKXRhfsMl8ct3sjGS
+  bucketName: contrast
