@@ -523,6 +523,7 @@ public class UserService {
                     queryDTO.getOccupation(),
                     dateOfBirthStr,
                     queryDTO.getRole(),
+                    queryDTO.getStoreID(),
                     pageable);
 
             // Convert Object[] results to DTOs

@@ -45,6 +45,9 @@ public class QueryUserDTO {
 	@Schema(description = "Lọc theo tên đăng nhập", example = "nguyenvana")
 	private String userName;
 
+	@Schema(description = "Lọc theo cửa hàng", example = "1")
+	private String storeID;
+
 	@Schema(description = "Vai trò của người dùng", example = "EMPLOYEE/CUSTOMER")
 	private String role;
 }
