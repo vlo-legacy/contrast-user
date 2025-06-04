@@ -35,7 +35,7 @@ public class SecurityConfig {
 				.sessionManagement(
 						sessionManagement -> sessionManagement.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 				.authorizeHttpRequests(authorizeHttpRequests -> authorizeHttpRequests
-						.requestMatchers("/v1/cms/**").hasRole(Role.EMPLOYEE.name())
+						.requestMatchers("/v1/cms/**").hasAnyRole(Role.EMPLOYEE.name(), Role.ADMIN.name())
 						.requestMatchers(allowedPaths).permitAll()
 						.anyRequest().authenticated())
 				.oauth2ResourceServer(
