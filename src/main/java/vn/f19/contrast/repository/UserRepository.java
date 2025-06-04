@@ -18,7 +18,7 @@ public interface UserRepository extends JpaRepository<UserEntity, String> {
            "LEFT JOIN user_attribute occupation ON occupation.user_id = u.id AND occupation.name = 'occupation' " +
            "LEFT JOIN user_attribute dob ON dob.user_id = u.id AND dob.name = 'dateOfBirth' " +
            "LEFT JOIN user_attribute store_attr ON store_attr.user_id = u.id AND store_attr.name = 'storeID' " +
-           "LEFT JOIN stores_fdw stores ON stores.id = store_attr.value " +
+           "LEFT JOIN stores_fdw stores ON stores.id::text = store_attr.value " +
            "LEFT JOIN user_group_membership ugm on ugm.user_id = u.id " +
            "LEFT JOIN keycloak_group groups on groups.id = ugm.group_id " +
            "WHERE (:userName IS NULL OR u.username LIKE CONCAT('%', :userName, '%')) " +
@@ -38,7 +38,7 @@ public interface UserRepository extends JpaRepository<UserEntity, String> {
            "LEFT JOIN user_attribute occupation ON occupation.user_id = u.id AND occupation.name = 'occupation' " +
            "LEFT JOIN user_attribute dob ON dob.user_id = u.id AND dob.name = 'dateOfBirth' " +
            "LEFT JOIN user_attribute store_attr ON store_attr.user_id = u.id AND store_attr.name = 'storeID' " +
-           "LEFT JOIN stores_fdw stores ON stores.id = store_attr.value " +
+           "LEFT JOIN stores_fdw stores ON stores.id::text = store_attr.value " +
            "LEFT JOIN user_group_membership ugm on ugm.user_id = u.id " +
            "LEFT JOIN keycloak_group groups on groups.id = ugm.group_id " +
            "WHERE (:userName IS NULL OR u.username LIKE CONCAT('%', :userName, '%')) " +

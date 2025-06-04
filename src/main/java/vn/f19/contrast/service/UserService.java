@@ -690,7 +690,7 @@ public class UserService {
                 return null;
             }
             
-            String query = "SELECT name FROM stores_fdw WHERE id = ?1";
+            String query = "SELECT name FROM stores_fdw WHERE id::text = ?1";
             jakarta.persistence.Query nativeQuery = entityManager.createNativeQuery(query);
             nativeQuery.setParameter(1, storeId);
             
