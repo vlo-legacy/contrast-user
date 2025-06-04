@@ -23,6 +23,7 @@ import vn.f19.contrast.dto.*;
 import vn.f19.contrast.entity.*;
 import vn.f19.contrast.enums.Role;
 import vn.f19.contrast.repository.*;
+import vn.f19.contrast.util.FileUrlUtils;
 import vn.f19.contrast.util.MinioUtils;
 import vn.f19.contrast.util.PassCodeUtil;
 
@@ -63,6 +64,9 @@ public class UserService {
 
     @Autowired
     private MinioUtils minioUtils;
+
+    @Autowired
+    private FileUrlUtils fileUrlUtils;
 
     @Value("${minio.bucketName}")
     private String bucketName;
@@ -995,7 +999,7 @@ public class UserService {
         if (userPassCodeEntity.isPresent()) {
             urlAvatar = userPassCodeEntity.get().getAvatarUrl();
         }
-        return ResponseDto.success(urlAvatar);
+        return ResponseDto.success(fileUrlUtils.buildFileUrl(urlAvatar));
     }
 
     public ResponseDto verifyPassCode(PassCodeRequestDTO passCodeRequestDTO) {
