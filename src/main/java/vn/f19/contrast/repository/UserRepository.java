@@ -67,4 +67,27 @@ public interface UserRepository extends JpaRepository<UserEntity, String> {
             @Param("groupRole") String groupRole,
             @Param("storeId") String storeId,
             Pageable pageable);
+
+    @Query(value = "SELECT COUNT(DISTINCT u.id) FROM user_entity u " +
+           "LEFT JOIN user_group_membership ugm on ugm.user_id = u.id " +
+           "LEFT JOIN keycloak_group groups on groups.id = ugm.group_id " +
+           "WHERE groups.name = :role",
+           nativeQuery = true)
+    Long countByRole(@Param("role") String role);
+
+    @Query(value = "SELECT COUNT(DISTINCT u.id) FROM user_entity u " +
+           "LEFT JOIN user_group_membership ugm on ugm.user_id = u.id " +
+           "LEFT JOIN keycloak_group groups on groups.id = ugm.group_id " +
+           "WHERE groups.name = :role " +
+           "AND u.created_timestamp > :date",
+           nativeQuery = true)
+    Long countByRoleAndLastLoginDateAfter(@Param("role") String role, @Param("date") Long date);
+
+    @Query(value = "SELECT COUNT(DISTINCT u.id) FROM user_entity u " +
+           "LEFT JOIN user_group_membership ugm on ugm.user_id = u.id " +
+           "LEFT JOIN keycloak_group groups on groups.id = ugm.group_id " +
+           "WHERE groups.name = :role " +
+           "AND u.created_timestamp > :date",
+           nativeQuery = true)
+    Long countByRoleAndCreatedDateAfter(@Param("role") String role, @Param("date") Long date);
 }
