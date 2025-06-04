@@ -529,32 +529,46 @@ public class UserService {
             List<UserDTO> userDTOs = new ArrayList<>();
             for (Object[] result : userPage.getContent()) {
                 // Extract user entity data from Object[] (first part of the result)
+                // Handle the mapping more defensively to avoid ClassCastException
                 UserEntity user = new UserEntity();
-                user.setId((String) result[0]);
-                user.setUserName((String) result[1]);
-                user.setFirstName((String) result[2]);
-                user.setLastName((String) result[3]);
-                user.setEmail((String) result[4]);
-                user.setEnabled((Boolean) result[5]);
-                user.setEmailVerified((Boolean) result[6]);
+                
+                // Map the user entity fields based on the database column order
+                user.setId(result[0] != null ? result[0].toString() : null);
+                user.setUserName(result[1] != null ? result[1].toString() : null);
+                user.setFirstName(result[2] != null ? result[2].toString() : null);
+                user.setLastName(result[3] != null ? result[3].toString() : null);
+                user.setEmail(result[4] != null ? result[4].toString() : null);
+                user.setEnabled(result[5] != null ? (Boolean) result[5] : null);
+                
+                // Handle createdTimestamp more defensively
                 if (result[7] != null) {
-                    user.setCreatedTimestamp(((Number) result[7]).longValue());
+                    try {
+                        if (result[7] instanceof Number) {
+                            user.setCreatedTimestamp(((Number) result[7]).longValue());
+                        } else if (result[7] instanceof String) {
+                            user.setCreatedTimestamp(Long.parseLong(result[7].toString()));
+                        }
+                    } catch (Exception e) {
+                        log.warn("Could not parse createdTimestamp for user {}: {}", result[0], e.getMessage());
+                        // Set to null or default value if parsing fails
+                        user.setCreatedTimestamp(null);
+                    }
                 }
-                // Skip realm_id (8), not_before (9), service_account_client_link (10), federation_link (11)
+                // Skip other user_entity columns: realm_id (8), not_before (9), service_account_client_link (10), federation_link (11)
 
                 UserDTO dto = convertEntityToDTO(user);
 
                 // Get store information from the query result
-                // The last two columns should be store_id and store_name
+                // The last two columns should be store_id and store_name  
                 int resultLength = result.length;
                 if (resultLength >= 2) {
                     // store_id is second to last
                     if (result[resultLength - 2] != null) {
-                        dto.setStoreID((String) result[resultLength - 2]);
+                        dto.setStoreID(result[resultLength - 2].toString());
                     }
                     // store_name is last
                     if (result[resultLength - 1] != null) {
-                        dto.setStoreName((String) result[resultLength - 1]);
+                        dto.setStoreName(result[resultLength - 1].toString());
                     }
                 }
 
