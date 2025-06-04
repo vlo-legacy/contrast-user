@@ -482,7 +482,10 @@ public class UserService {
             // Get storeID from Keycloak attributes if available
             Map<String, List<String>> keycloakAttributes = userRep.getAttributes();
             if (keycloakAttributes != null && keycloakAttributes.containsKey("storeID")) {
-                userDTO.setStoreID(keycloakAttributes.get("storeID").get(0));
+                String storeId = keycloakAttributes.get("storeID").get(0);
+                userDTO.setStoreID(storeId);
+                // Get store name by store ID
+                userDTO.setStoreName(getStoreNameById(storeId));
             }
 
             // Get user role
@@ -510,8 +513,8 @@ public class UserService {
                 dateOfBirthStr = queryDTO.getDateOfBirth().toString();
             }
 
-            // Use the join-based query that directly joins UserEntity with UserAttribute
-            Page<UserEntity> userPage = userRepository.findByAllCriteria(
+            // Use the join-based query that includes store name from stores_fdw
+            Page<Object[]> userPage = userRepository.findByAllCriteria(
                     queryDTO.getUserName(),
                     queryDTO.getFullName(),
                     queryDTO.getEmail(),
@@ -522,12 +525,40 @@ public class UserService {
                     queryDTO.getRole(),
                     pageable);
 
-            // Convert entities to DTOs
+            // Convert Object[] results to DTOs
             List<UserDTO> userDTOs = new ArrayList<>();
-            for (UserEntity user : userPage.getContent()) {
+            for (Object[] result : userPage.getContent()) {
+                // Extract user entity data from Object[] (first part of the result)
+                UserEntity user = new UserEntity();
+                user.setId((String) result[0]);
+                user.setUserName((String) result[1]);
+                user.setFirstName((String) result[2]);
+                user.setLastName((String) result[3]);
+                user.setEmail((String) result[4]);
+                user.setEnabled((Boolean) result[5]);
+                user.setEmailVerified((Boolean) result[6]);
+                if (result[7] != null) {
+                    user.setCreatedTimestamp(((Number) result[7]).longValue());
+                }
+                // Skip realm_id (8), not_before (9), service_account_client_link (10), federation_link (11)
+
                 UserDTO dto = convertEntityToDTO(user);
 
-                // Fetch additional attributes
+                // Get store information from the query result
+                // The last two columns should be store_id and store_name
+                int resultLength = result.length;
+                if (resultLength >= 2) {
+                    // store_id is second to last
+                    if (result[resultLength - 2] != null) {
+                        dto.setStoreID((String) result[resultLength - 2]);
+                    }
+                    // store_name is last
+                    if (result[resultLength - 1] != null) {
+                        dto.setStoreName((String) result[resultLength - 1]);
+                    }
+                }
+
+                // Fetch additional attributes for other fields
                 List<UserAttribute> attributes = userAttributeRepository.findByUserId(user.getId());
                 Map<String, String> attributeMap = new HashMap<>();
 
@@ -549,7 +580,8 @@ public class UserService {
                     dto.setGender(attributeMap.get("gender"));
                 }
 
-                if (attributeMap.containsKey("storeID")) {
+                // Only set storeID from attributes if not already set from query result
+                if (dto.getStoreID() == null && attributeMap.containsKey("storeID")) {
                     dto.setStoreID(attributeMap.get("storeID"));
                 }
 
@@ -630,7 +662,10 @@ public class UserService {
                 dto.setGender(attributes.get("gender").get(0));
             }
             if (attributes.containsKey("storeID")) {
-                dto.setStoreID(attributes.get("storeID").get(0));
+                String storeId = attributes.get("storeID").get(0);
+                dto.setStoreID(storeId);
+                // Get store name by store ID
+                dto.setStoreName(getStoreNameById(storeId));
             }
             if (attributes.containsKey("dateOfBirth") && !attributes.get("dateOfBirth").get(0).isEmpty()) {
                 try {
@@ -642,6 +677,29 @@ public class UserService {
         }
 
         return dto;
+    }
+
+    /**
+     * Helper method to get store name by store ID from stores_fdw table
+     * @param storeId The store ID to lookup
+     * @return Store name or null if not found
+     */
+    private String getStoreNameById(String storeId) {
+        try {
+            if (storeId == null || storeId.trim().isEmpty()) {
+                return null;
+            }
+            
+            String query = "SELECT name FROM stores_fdw WHERE id = ?1";
+            jakarta.persistence.Query nativeQuery = entityManager.createNativeQuery(query);
+            nativeQuery.setParameter(1, storeId);
+            
+            Object result = nativeQuery.getSingleResult();
+            return result != null ? result.toString() : null;
+        } catch (Exception e) {
+            log.debug("Could not find store name for storeId: {}, error: {}", storeId, e.getMessage());
+            return null;
+        }
     }
 
     /**

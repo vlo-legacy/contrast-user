@@ -42,6 +42,9 @@ public class UserDTO {
 	@Schema(description = "Mã cửa hàng (dành cho nhân viên)", example = "STORE001")
 	private String storeID;
 	
+	@Schema(description = "Tên cửa hàng (dành cho nhân viên)", example = "Cửa hàng ABC")
+	private String storeName;
+	
 	@Schema(description = "Vai trò của người dùng")
 	private Role role;
 

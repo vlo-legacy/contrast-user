@@ -11,11 +11,14 @@ import vn.f19.contrast.entity.UserEntity;
 @Repository
 public interface UserRepository extends JpaRepository<UserEntity, String> {
 
-    @Query(value = "SELECT DISTINCT u.* FROM user_entity u " +
+    @Query(value = "SELECT DISTINCT u.*, store_attr.value as store_id, stores.name as store_name " +
+           "FROM user_entity u " +
            "LEFT JOIN user_attribute phone ON phone.user_id = u.id AND phone.name = 'phone' " +
            "LEFT JOIN user_attribute gender ON gender.user_id = u.id AND gender.name = 'gender' " +
            "LEFT JOIN user_attribute occupation ON occupation.user_id = u.id AND occupation.name = 'occupation' " +
            "LEFT JOIN user_attribute dob ON dob.user_id = u.id AND dob.name = 'dateOfBirth' " +
+           "LEFT JOIN user_attribute store_attr ON store_attr.user_id = u.id AND store_attr.name = 'storeID' " +
+           "LEFT JOIN stores_fdw stores ON stores.id = store_attr.value " +
            "LEFT JOIN user_group_membership ugm on ugm.user_id = u.id " +
            "LEFT JOIN keycloak_group groups on groups.id = ugm.group_id " +
            "WHERE (:userName IS NULL OR u.username LIKE CONCAT('%', :userName, '%')) " +
@@ -34,6 +37,8 @@ public interface UserRepository extends JpaRepository<UserEntity, String> {
            "LEFT JOIN user_attribute gender ON gender.user_id = u.id AND gender.name = 'gender' " +
            "LEFT JOIN user_attribute occupation ON occupation.user_id = u.id AND occupation.name = 'occupation' " +
            "LEFT JOIN user_attribute dob ON dob.user_id = u.id AND dob.name = 'dateOfBirth' " +
+           "LEFT JOIN user_attribute store_attr ON store_attr.user_id = u.id AND store_attr.name = 'storeID' " +
+           "LEFT JOIN stores_fdw stores ON stores.id = store_attr.value " +
            "LEFT JOIN user_group_membership ugm on ugm.user_id = u.id " +
            "LEFT JOIN keycloak_group groups on groups.id = ugm.group_id " +
            "WHERE (:userName IS NULL OR u.username LIKE CONCAT('%', :userName, '%')) " +
@@ -48,7 +53,7 @@ public interface UserRepository extends JpaRepository<UserEntity, String> {
            "AND (:dateOfBirth IS NULL OR dob.value = :dateOfBirth) " +
            "AND (:groupRole IS NULL OR groups.name = :groupRole)",
            nativeQuery = true)
-    Page<UserEntity> findByAllCriteria(
+    Page<Object[]> findByAllCriteria(
             @Param("userName") String userName,
             @Param("fullName") String fullName,
             @Param("email") String email,
@@ -58,5 +63,4 @@ public interface UserRepository extends JpaRepository<UserEntity, String> {
             @Param("dateOfBirth") String dateOfBirth,
             @Param("groupRole") String groupRole,
             Pageable pageable);
-
 }
