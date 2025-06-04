@@ -5,6 +5,7 @@ import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.core.Response;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.keycloak.admin.client.CreatedResponseUtil;
 import org.keycloak.admin.client.Keycloak;
 import org.keycloak.representations.idm.*;
@@ -1172,7 +1173,8 @@ public class UserService {
             if (userPassCodeOptional.isPresent()) {
                 userPassCodeEntity = userPassCodeOptional.get();
 
-                if (ObjectUtils.isNotEmpty(userPassCodeEntity.getAvatarUrl())) {
+                if (ObjectUtils.isNotEmpty(userPassCodeEntity.getAvatarUrl())
+                        && !StringUtils.startsWith(userPassCodeEntity.getAvatarUrl(), Constant.MINIO_PATH_CONFIG.AVATAR_DEFAULT_PATH)) {
                     try {
                         minioUtils.removeFile(bucketName, userPassCodeEntity.getAvatarUrl());
                     } catch (Exception e) {
