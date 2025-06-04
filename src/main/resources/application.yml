@@ -70,3 +70,5 @@ minio:
   accessKey: 600cMQlpE1fE98Ffrzik
   secretKey: Adt3yLmaSgww76PCUVit1tIwKXRhfsMl8ct3sjGS
   bucketName: contrast
+file:
+  endpoint: /v1/file
