@@ -32,7 +32,8 @@ public interface UserRepository extends JpaRepository<UserEntity, String> {
            "AND (:gender IS NULL OR gender.value = :gender) " +
            "AND (:occupation IS NULL OR occupation.value LIKE CONCAT('%', :occupation, '%')) " +
            "AND (:dateOfBirth IS NULL OR dob.value = :dateOfBirth) " +
-           "AND (:groupRole IS NULL OR groups.name = :groupRole)",
+           "AND (:groupRole IS NULL OR groups.name = :groupRole) " +
+           "AND (:storeId IS NULL OR store_attr.value = :storeId)",
            countQuery = "SELECT COUNT(DISTINCT u.id) FROM user_entity u " +
            "LEFT JOIN user_attribute phone ON phone.user_id = u.id AND phone.name = 'phone' " +
            "LEFT JOIN user_attribute gender ON gender.user_id = u.id AND gender.name = 'gender' " +
@@ -52,7 +53,8 @@ public interface UserRepository extends JpaRepository<UserEntity, String> {
            "AND (:gender IS NULL OR gender.value = :gender) " +
            "AND (:occupation IS NULL OR occupation.value LIKE CONCAT('%', :occupation, '%')) " +
            "AND (:dateOfBirth IS NULL OR dob.value = :dateOfBirth) " +
-           "AND (:groupRole IS NULL OR groups.name = :groupRole)",
+           "AND (:groupRole IS NULL OR groups.name = :groupRole) " +
+           "AND (:storeId IS NULL OR store_attr.value = :storeId)",
            nativeQuery = true)
     Page<Object[]> findByAllCriteria(
             @Param("userName") String userName,
@@ -63,5 +65,6 @@ public interface UserRepository extends JpaRepository<UserEntity, String> {
             @Param("occupation") String occupation,
             @Param("dateOfBirth") String dateOfBirth,
             @Param("groupRole") String groupRole,
+            @Param("storeId") String storeId,
             Pageable pageable);
 }
