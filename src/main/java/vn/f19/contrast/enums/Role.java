@@ -5,5 +5,6 @@ package vn.f19.contrast.enums;
  */
 public enum Role {
     CUSTOMER,
-    EMPLOYEE
+    EMPLOYEE,
+    ADMIN
 } 
