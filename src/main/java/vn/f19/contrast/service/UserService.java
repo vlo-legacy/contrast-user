@@ -528,19 +528,20 @@ public class UserService {
             // Convert Object[] results to DTOs
             List<UserDTO> userDTOs = new ArrayList<>();
             for (Object[] result : userPage.getContent()) {
-                // Extract user entity data from Object[] (first part of the result)
-                // Handle the mapping more defensively to avoid ClassCastException
+                // Extract user entity data from Object[] with explicit column mapping
+                // Column order: id, username, first_name, last_name, email, enabled, email_verified, created_timestamp, store_id, store_name
                 UserEntity user = new UserEntity();
                 
-                // Map the user entity fields based on the database column order
+                // Map the user entity fields based on the explicit database column order
                 user.setId(result[0] != null ? result[0].toString() : null);
                 user.setUserName(result[1] != null ? result[1].toString() : null);
                 user.setFirstName(result[2] != null ? result[2].toString() : null);
                 user.setLastName(result[3] != null ? result[3].toString() : null);
                 user.setEmail(result[4] != null ? result[4].toString() : null);
                 user.setEnabled(result[5] != null ? (Boolean) result[5] : null);
+                // Skip email_verified (result[6]) as it's not used in the DTO
                 
-                // Handle createdTimestamp more defensively
+                // Handle createdTimestamp more defensively  
                 if (result[7] != null) {
                     try {
                         if (result[7] instanceof Number) {
@@ -554,22 +555,16 @@ public class UserService {
                         user.setCreatedTimestamp(null);
                     }
                 }
-                // Skip other user_entity columns: realm_id (8), not_before (9), service_account_client_link (10), federation_link (11)
 
                 UserDTO dto = convertEntityToDTO(user);
 
                 // Get store information from the query result
-                // The last two columns should be store_id and store_name  
-                int resultLength = result.length;
-                if (resultLength >= 2) {
-                    // store_id is second to last
-                    if (result[resultLength - 2] != null) {
-                        dto.setStoreID(result[resultLength - 2].toString());
-                    }
-                    // store_name is last
-                    if (result[resultLength - 1] != null) {
-                        dto.setStoreName(result[resultLength - 1].toString());
-                    }
+                // store_id is at index 8, store_name is at index 9
+                if (result[8] != null) {
+                    dto.setStoreID(result[8].toString());
+                }
+                if (result[9] != null) {
+                    dto.setStoreName(result[9].toString());
                 }
 
                 // Fetch additional attributes for other fields

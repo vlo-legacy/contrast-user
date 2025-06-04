@@ -11,7 +11,8 @@ import vn.f19.contrast.entity.UserEntity;
 @Repository
 public interface UserRepository extends JpaRepository<UserEntity, String> {
 
-    @Query(value = "SELECT DISTINCT u.*, store_attr.value as store_id, stores.name as store_name " +
+    @Query(value = "SELECT DISTINCT u.id, u.username, u.first_name, u.last_name, u.email, u.enabled, u.email_verified, u.created_timestamp, " +
+           "store_attr.value as store_id, stores.name as store_name " +
            "FROM user_entity u " +
            "LEFT JOIN user_attribute phone ON phone.user_id = u.id AND phone.name = 'phone' " +
            "LEFT JOIN user_attribute gender ON gender.user_id = u.id AND gender.name = 'gender' " +
