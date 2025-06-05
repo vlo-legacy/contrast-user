@@ -104,7 +104,7 @@ public class UserService {
                     Optional<OtpEntity> otpOptional = otpRepository.findByPhoneNumberAndOtpCodeAndUsedTrueAndExpiryDateAfter(
                             request.getPhoneNumber(),
                             request.getOtpCode(),
-                            LocalDateTime.now()
+                            LocalDateTime.now().minusMinutes(5)
                     );
 
                     if (otpOptional.isEmpty()) {
