@@ -485,8 +485,10 @@ public class AuthServiceImpl implements AuthService {
 			}
 			
 			// Find user by phone number
-			List<UserRepresentation> users = keycloak.realm(keycloakRealm).users().searchByAttributes("phoneNumber:" + phoneNumber);
-			
+			//List<UserRepresentation> users = keycloak.realm(keycloakRealm).users().searchByAttributes("phoneNumber:" + phoneNumber);
+			List<UserRepresentation> users =keycloak.realm(keycloakRealm)
+					.users()
+					.search(phoneNumber, 0, 1);
 			if (users.isEmpty()) {
 				return ResponseDto.error("Không tìm thấy tài khoản với số điện thoại này");
 			}
