@@ -31,6 +31,43 @@ spring:
     #default-property-inclusion: NON_NULL
   main:
     allow-circular-references: true
+  # OpenTelemetry tracing configuration
+  application:
+    name: contrast-user
+
+# OpenTelemetry and Observability configuration
+management:
+  tracing:
+    sampling:
+      probability: 0.1  # Sample 100% of traces (reduce in production to 0.1)
+  otlp:
+    tracing:
+      #endpoint: http://103.216.117.75:4317
+      endpoint: http://jaeger-collector:4318/v1/traces
+      # Add timeout and compression settings for gRPC
+      timeout: 10s
+      compression: gzip
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus,httptrace,trace
+  endpoint:
+    health:
+      show-details: always
+
+# Logging configuration for OpenTelemetry debugging
+logging:
+  level:
+    io.opentelemetry: DEBUG
+    io.micrometer.tracing: DEBUG
+    org.springframework.boot.actuate.autoconfigure.tracing: DEBUG
+
+# Alternative: Using environment variables for OTLP
+# You can also configure via environment variables:
+# OTEL_EXPORTER_OTLP_ENDPOINT=http://103.216.117.75:4317  # gRPC endpoint
+# OTEL_SERVICE_NAME=contrast-user
+# OTEL_TRACES_EXPORTER=otlp
+
 security:
   authentication:
     unsecure:
@@ -72,9 +109,3 @@ minio:
   bucketName: contrast
 file:
   endpoint: /v1/file
-tracing:
-  url: http://jaeger-collector:4317
-management:
-  tracing:
-    sampling:
-      probability: 1.0
