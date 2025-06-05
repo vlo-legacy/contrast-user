@@ -29,6 +29,7 @@ import vn.f19.contrast.util.MinioUtils;
 import vn.f19.contrast.util.PassCodeUtil;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.*;
 
 @Service
@@ -100,9 +101,10 @@ public class UserService {
 
             // Verify OTP if provided
             if (request.getOtpCode() != null && !request.getOtpCode().isEmpty()) {
-                    Optional<OtpEntity> otpOptional = otpRepository.findByPhoneNumberAndOtpCodeAndUsedTrue(
+                    Optional<OtpEntity> otpOptional = otpRepository.findByPhoneNumberAndOtpCodeAndUsedTrueAndExpiryDateAfter(
                             request.getPhoneNumber(),
-                            request.getOtpCode()
+                            request.getOtpCode(),
+                            LocalDateTime.now()
                     );
 
                     if (otpOptional.isEmpty()) {

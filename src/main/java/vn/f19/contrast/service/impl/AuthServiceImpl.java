@@ -491,9 +491,14 @@ public class AuthServiceImpl implements AuthService {
 //			}
 			// Verify OTP if provided
 			if (request.getOtpCode() != null && !request.getOtpCode().isEmpty()) {
-				Optional<OtpEntity> otpOptional = otpRepository.findByPhoneNumberAndOtpCodeAndUsedTrue(
+//				Optional<OtpEntity> otpOptional = otpRepository.findByPhoneNumberAndOtpCodeAndUsedTrue(
+//						request.getPhoneNumber(),
+//						request.getOtpCode()
+//				);
+				Optional<OtpEntity> otpOptional = otpRepository.findByPhoneNumberAndOtpCodeAndUsedTrueAndExpiryDateAfter(
 						request.getPhoneNumber(),
-						request.getOtpCode()
+						request.getOtpCode(),
+						LocalDateTime.now()
 				);
 
 				if (otpOptional.isEmpty()) {
