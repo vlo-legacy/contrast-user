@@ -430,6 +430,12 @@ public class AuthServiceImpl implements AuthService {
 			if (phoneNumber == null || phoneNumber.trim().isEmpty()) {
 				return ResponseDto.error("Số điện thoại không được để trống !");
 			}
+			List<UserRepresentation> users =keycloak.realm(keycloakRealm)
+					.users()
+					.search(phoneNumber, 0, 1);
+			if (users.isEmpty()) {
+				return ResponseDto.error("Không tìm thấy tài khoản với số điện thoại này");
+			}
 			
 			// Create and send OTP
 			SendOtpRequest otpRequest = new SendOtpRequest(phoneNumber, OTPType.FORGOT_PASSWORD);

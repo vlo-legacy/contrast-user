@@ -1,5 +1,5 @@
 server:
-  port: 8080
+  port: 8085
 spring:
   kafka:
     bootstrap-servers: 192.168.24.101:9092
@@ -72,3 +72,9 @@ minio:
   bucketName: contrast
 file:
   endpoint: /v1/file
+tracing:
+  url: http://jaeger-collector:4317
+management:
+  tracing:
+    sampling:
+      probability: 1.0
