@@ -479,15 +479,30 @@ public class AuthServiceImpl implements AuthService {
 			}
 
 			// Verify OTP
-			VerifyOtpRequest verifyRequest = new VerifyOtpRequest();
-			verifyRequest.setPhoneNumber(phoneNumber);
-			verifyRequest.setOtpCode(otpCode);
-			
-			ResponseDto verifyResponse = verifyOtp(verifyRequest);
-			
-			if (verifyResponse.getCode() != 200) {
-				// OTP verification failed
-				return ResponseDto.error(verifyResponse.getMsg());
+//			VerifyOtpRequest verifyRequest = new VerifyOtpRequest();
+//			verifyRequest.setPhoneNumber(phoneNumber);
+//			verifyRequest.setOtpCode(otpCode);
+//
+//			ResponseDto verifyResponse = verifyOtp(verifyRequest);
+//
+//			if (verifyResponse.getCode() != 200) {
+//				// OTP verification failed
+//				return ResponseDto.error(verifyResponse.getMsg());
+//			}
+			// Verify OTP if provided
+			if (request.getOtpCode() != null && !request.getOtpCode().isEmpty()) {
+				Optional<OtpEntity> otpOptional = otpRepository.findByPhoneNumberAndOtpCodeAndUsedTrue(
+						request.getPhoneNumber(),
+						request.getOtpCode()
+				);
+
+				if (otpOptional.isEmpty()) {
+					return ResponseDto.error("Mã OTP không hợp lệ hoặc đã hết hạn");
+				}
+
+				OtpEntity otp = otpOptional.get();
+				otp.setUsed(true);
+				otpRepository.save(otp);
 			}
 			
 			// Find user by phone number
