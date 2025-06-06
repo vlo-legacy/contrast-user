@@ -22,6 +22,7 @@ public class AuthenticationFacadeImpl implements IAuthenticationFacade {
 		return CurrentUserDto.builder()
 				.id(principal.getClaimAsString("sub"))
 				.username(principal.getClaimAsString("preferred_username"))
+				.verifiedPassword(Boolean.parseBoolean(principal.getClaimAsString("verifyPasscode")))
 				.build();
 	}
 }

@@ -136,9 +136,9 @@ public class UserController {
             description = "Cập nhật pass-code")
     @ApiResponse(responseCode = "200", description = "Lấy thành công",
             content = @Content(schema = @Schema(implementation = ResponseDto.class)))
-    public ResponseEntity<ResponseDto> updatePassCode(@Valid @RequestBody PassCodeRequestDTO passCodeRequestDTO) {
+    public ResponseEntity<ResponseDto> updatePassCode(@Valid @RequestBody UpdatePasscodeRequestDTO updatePasscodeRequestDTO) {
         log.info("update pass code request !");
-        ResponseDto response = userService.updatePassCode(passCodeRequestDTO);
+        ResponseDto response = userService.updatePassCode(updatePasscodeRequestDTO);
         return response.getCode() == 200
                 ? ResponseEntity.ok(response)
                 : ResponseEntity.status(HttpStatus.valueOf(response.getCode())).body(response);

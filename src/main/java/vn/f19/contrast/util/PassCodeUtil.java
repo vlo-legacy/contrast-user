@@ -13,4 +13,8 @@ public class PassCodeUtil {
     public static boolean matchPassword(String rawPassword, String hashedPassword) {
         return encoder.matches(rawPassword, hashedPassword);
     }
+
+    public static boolean isSamePasscode(String newPassCode, String oldPassCode) {
+        return encoder.matches(newPassCode, oldPassCode);
+    }
 }
