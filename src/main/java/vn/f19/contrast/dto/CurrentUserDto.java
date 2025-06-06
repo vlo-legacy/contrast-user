@@ -12,4 +12,5 @@ import lombok.NoArgsConstructor;
 public class CurrentUserDto {
     private String id;
     private String username;
+    private Boolean verifiedPassword;
 }
