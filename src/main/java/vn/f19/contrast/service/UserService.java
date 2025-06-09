@@ -144,6 +144,7 @@ public class UserService {
                     List.of(request.getDateOfBirth().toString()) : List.of(""));
             attributes.put("gender", request.getGender() != null ? List.of(request.getGender().name()) : List.of(""));
             attributes.put("occupation", request.getOccupation() != null ? List.of(request.getOccupation()) : List.of(""));
+            attributes.put("verifyPasscode", List.of("false"));
             user.setAttributes(attributes);
 
             // Create user in Keycloak
@@ -1001,7 +1002,7 @@ public class UserService {
         }
     }
 
-    public ResponseDto updatePassCode(PassCodeRequestDTO passCodeRequestDTO) {
+    public ResponseDto updatePassCode(UpdatePasscodeRequestDTO updatePasscodeRequestDTO) {
         // Check if user exists
         try {
             CurrentUserDto currentUser = authenticationFacade.getCurrentUser();
@@ -1011,13 +1012,53 @@ public class UserService {
             UserPassCodeEntity userPassCodeEntity;
             if (userPassCodeEntityOptional.isPresent()) {
                 userPassCodeEntity = userPassCodeEntityOptional.get();
+
+                if (ObjectUtils.isNotEmpty(userPassCodeEntity.getPasscode())) {
+                    if (!PassCodeUtil.matchPassword(updatePasscodeRequestDTO.getOldPasscode(), userPassCodeEntity.getPasscode())) {
+                        return ResponseDto.error(400, "Passcode cũ không đúng");
+                    }
+
+                    if (PassCodeUtil.isSamePasscode(updatePasscodeRequestDTO.getNewPasscode(), userPassCodeEntity.getPasscode())) {
+                        return ResponseDto.error(400, "Passcode mới không được trùng lặp");
+                    }
+                }
             } else {
                 userPassCodeEntity = new UserPassCodeEntity();
                 userPassCodeEntity.setUserId(userId);
             }
 
-            userPassCodeEntity.setPasscode(PassCodeUtil.hashPassword(passCodeRequestDTO.getPasscode()));
+            userPassCodeEntity.setPasscode(PassCodeUtil.hashPassword(updatePasscodeRequestDTO.getNewPasscode()));
             userPassCodeRepository.save(userPassCodeEntity);
+
+            if (ObjectUtils.isNotEmpty(currentUser.getVerifiedPassword()) && !currentUser.getVerifiedPassword()) {
+                UserRepresentation existingUser;
+                try {
+                    existingUser = keycloak.realm(realm).users().get(userId).toRepresentation();
+                } catch (NotFoundException e) {
+                    return ResponseDto.error(404, "User not found");
+                }
+
+                UserRepresentation userRep = new UserRepresentation();
+
+                // Update attributes
+                Map<String, List<String>> updatedAttributes = new HashMap<>();
+                updatedAttributes.put("verifyPasscode", Collections.singletonList("true"));
+
+                Map<String, List<String>> existingAttributes = existingUser.getAttributes();
+
+                if (existingAttributes != null) {
+                    existingAttributes.forEach(updatedAttributes::putIfAbsent);
+                }
+
+                userRep.setAttributes(updatedAttributes);
+
+                try {
+                    // Update user in Keycloak
+                    keycloak.realm(realm).users().get(userId).update(userRep);
+                } catch (ClientErrorException e) {
+                    return ResponseDto.error("Lỗi cập nhật user: " + e.getMessage());
+                }
+            }
 
             return ResponseDto.success("Cập nhật passcode thành công");
         } catch (NotFoundException e) {
