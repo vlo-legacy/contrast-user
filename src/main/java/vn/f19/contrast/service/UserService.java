@@ -133,6 +133,7 @@ public class UserService {
             user.setUsername(request.getPhoneNumber());
             user.setFirstName(getFirstName(request.getFullName()));
             user.setLastName(getLastName(request.getFullName()));
+            user.setEmail(request.getEmail());
             user.setEnabled(true);
             user.setCredentials(List.of(credential));
 
