@@ -34,7 +34,7 @@ public class UserController {
     @ApiResponse(responseCode = "200", description = "Đăng ký thành công",
             content = @Content(schema = @Schema(implementation = ResponseDto.class)))
     @ApiResponse(responseCode = "400", description = "Lỗi khi đăng ký")
-    public ResponseEntity<ResponseDto> registerUser(@RequestBody CreateUserRequest request) {
+    public ResponseEntity<ResponseDto> registerUser(@Valid @RequestBody CreateUserRequest request) {
         log.info("Register user request received for phone number: {}", request.getPhoneNumber());
         ResponseDto response = userService.registerUser(request);
         return response.getCode() == 200
@@ -80,7 +80,7 @@ public class UserController {
     @ApiResponse(responseCode = "400", description = "Lỗi khi cập nhật thông tin")
     public ResponseEntity<ResponseDto> updateUser(
             @PathVariable String userId,
-            @RequestBody UpdateUserRequest request) {
+            @Valid @RequestBody UpdateUserRequest request) {
         log.info("Update user request received for userId: {}, role: {}", userId, request.getRole());
         ResponseDto response = userService.updateUser(userId, request);
         return response.getCode() == 200

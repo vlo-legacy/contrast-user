@@ -1,6 +1,7 @@
 package vn.f19.contrast.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.Email;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -23,6 +24,7 @@ public class UpdateUserInfoRequest {
     private String occupation;
 
     @Schema(description = "Email của người dùng", example = "example@gmail.com")
+    @Email(message = "Sai định dạng email")
     private String email;
 
     @Schema(description = "Giới tính của người dùng", example = "Nam")

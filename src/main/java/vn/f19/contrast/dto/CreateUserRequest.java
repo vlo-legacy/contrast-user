@@ -3,6 +3,7 @@ package vn.f19.contrast.dto;
 import java.time.LocalDate;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.Email;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -31,6 +32,7 @@ public class CreateUserRequest {
     private String occupation;
     
     @Schema(description = "Địa chỉ email", example = "example@gmail.com")
+    @Email(message = "Sai định dạng email")
     private String email;
     
     @Schema(description = "Ngày sinh", example = "1990-01-01")
