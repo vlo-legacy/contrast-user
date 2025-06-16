@@ -76,12 +76,12 @@ public class UserService {
     private String getFirstName(String fullName) {
         String[] nameParts = fullName.split(" ");
         String firstName = nameParts[0];
-        return firstName;
+        return firstName.trim();
     }
 
     private String getLastName(String fullName) {
         String lastName = fullName.replace(getFirstName(fullName), "");
-        return lastName;
+        return lastName.trim();
     }
 
     public ResponseDto registerUser(CreateUserRequest request) {
@@ -133,6 +133,7 @@ public class UserService {
             user.setUsername(request.getPhoneNumber());
             user.setFirstName(getFirstName(request.getFullName()));
             user.setLastName(getLastName(request.getFullName()));
+            user.setEmail(request.getEmail());
             user.setEnabled(true);
             user.setCredentials(List.of(credential));
 
@@ -209,6 +210,7 @@ public class UserService {
             user.setUsername(request.getPhoneNumber());
             user.setFirstName(getFirstName(request.getFullName()));
             user.setLastName(getLastName(request.getFullName()));
+            user.setEmail(request.getEmail());
             user.setEnabled(true);
             user.setCredentials(List.of(credential));
 
