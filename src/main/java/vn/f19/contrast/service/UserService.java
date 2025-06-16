@@ -1077,14 +1077,6 @@ public class UserService {
 
             if (userPassCodeEntityOptional.isPresent()) {
                 userPassCodeEntity = userPassCodeEntityOptional.get();
-
-                if (ObjectUtils.isNotEmpty(userPassCodeEntity.getAvatarUrl())) {
-                    try {
-                        minioUtils.removeFile(bucketName, userPassCodeEntity.getAvatarUrl());
-                    } catch (Exception e) {
-                        log.error("Lỗi khi xóa ảnh cũ: {}", e.getMessage());
-                    }
-                }
             } else {
                 userPassCodeEntity = new UserPassCodeEntity();
                 userPassCodeEntity.setUserId(userId);
