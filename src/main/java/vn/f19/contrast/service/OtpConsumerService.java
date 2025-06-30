@@ -98,8 +98,8 @@ public class OtpConsumerService {
             }
             
             // Format the message
-            //String smsContent = "[CONTRAST] Mã OTP của bạn là: " + otpCode;
-            String smsContent = "[TING TING] Ma OTP cua ban la " + otpCode + ". #tingting.dev";
+            String smsContent = "[CONTRAST] Mã OTP của bạn tại app CONTRAST 24H là " + otpCode;
+            //String smsContent = "[TING TING] Ma OTP cua ban la " + otpCode + ". #tingting.dev";
             
             // Send SMS via SpeedSMS API
             //JsonNode response = speedSMSAPI.sendSMS(phoneNumber, smsContent, smsType, messageDeviceId);

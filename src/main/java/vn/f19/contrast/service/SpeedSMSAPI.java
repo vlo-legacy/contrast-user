@@ -33,6 +33,8 @@ public class SpeedSMSAPI {
 	private final HttpClient httpClient;
 	private final ObjectMapper objectMapper;
 	private final String accessToken;
+	@Value("${app.sms.device-id:123}")
+	private String smsDeviceId;
 	
 	/**
 	 * SMS types supported by SpeedSMS
@@ -92,8 +94,8 @@ public class SpeedSMSAPI {
 			Map<String, Object> payload = new HashMap<>();
 			payload.put("to", new String[] { phoneNumber });
 			payload.put("content", content);
-			payload.put("type", type);
-			payload.put("brandname", deviceId);
+			payload.put("type", SmsType.DEVICEID_OTP);
+			payload.put("brandname", smsDeviceId);
 			
 			String jsonPayload = objectMapper.writeValueAsString(payload);
 			logger.debug("Nội dung yêu cầu SMS: {}", jsonPayload);
